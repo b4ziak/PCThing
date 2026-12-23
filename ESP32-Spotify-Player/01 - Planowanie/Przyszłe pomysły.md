@@ -54,7 +54,7 @@ Piny sprawdzone z obecną listą połączeń ([[Sprzęt i schemat połączeń]])
 | SD (dane) | 34 | tylko wejście, a mikrofon tylko wysyła |
 | VDD / GND / L/R | 3V3 / GND / GND | L/R do masy wybiera lewy kanał |
 
-Piny odłożone na przyciski i enkoder (13, 14, 25, 26, 27, 32, 33) zostają wolne.
+Nie zachodzą na piny gałki (27, 32, 33) ani na wolne piny dla przycisków (13, 14, 25, 26).
 
 ### Sposób 3: program na komputerze
 
@@ -101,56 +101,25 @@ Mniejsze bufory (4 × 128 ramek, FFT z 256 próbek) dają ok. 9–10 KB. Pamię�
 
 ## Enkoder do głośności
 
-Pokrętło zmienia głośność na urządzeniu, na którym gra muzyka (telefon, komputer, głośnik), a nie w płytce. Pomysł zapisany 23.12.2026, nic z niego nie jest zrobione.
+**W trakcie (23.12.2026):** program jest gotowy, podłączenie i przycisk do potwierdzenia. Połączenia: [[Sprzęt i schemat połączeń#Gałka EC11 (głośność i pauza)]], działanie: [[Ekrany i interfejs#Gałka]].
 
-### Sprzęt
-
-- Enkoder obrotowy **EC11 z przyciskiem**.
-- Obroty może liczyć wbudowany licznik impulsów ESP32 (PCNT), bez obciążania programu.
-- Jeśli to gotowy moduł z rezystorami, zasilać go z **3,3 V, nie z 5 V**: rezystory podają napięcie zasilania na piny ESP32, a te nie znoszą 5 V.
-- Sam enkoder bez płytki potrzebuje podciągania; piny 13, 32 i 33 mają je w ESP32.
-
-Wspólny plan pinów dla enkodera i mikrofonu, sprawdzony z obecną listą połączeń ([[Sprzęt i schemat połączeń]]), jeszcze nie na płytce:
+Wspólny plan pinów dla gałki i mikrofonu:
 
 | Część | Sygnał | GPIO |
 |---|---|---|
-| Enkoder | A (`CLK`) | 32 |
-| Enkoder | B (`DT`) | 33 |
-| Enkoder | przycisk (`SW`) | 13 |
+| Gałka | A | 32 |
+| Gałka | B | 33 |
+| Gałka | przycisk | 27 |
 | Mikrofon | SCK | 22 |
 | Mikrofon | WS | 17 |
 | Mikrofon | SD | 34 |
 
-Żaden z tych pinów nie jest używany przez ekran i dotyk (2, 4, 15, 16, 18, 19, 21, 23) ani nie decyduje o starcie płytki (0, 2, 5, 12, 15). Wolne zostają 14, 25, 26 i 27, np. na przyciski.
+Żaden z nich nie jest używany przez ekran i dotyk (2, 4, 15, 16, 18, 19, 21, 23) ani nie decyduje o starcie płytki (0, 2, 5, 12, 15). Wolne zostają 13, 14, 25 i 26, np. na przyciski.
 
-### Spotify
+Na później:
 
-Sprawdzone w dokumentacji 23.12.2026: [ustawianie głośności](https://developer.spotify.com/documentation/web-api/reference/set-volume-for-users-playback), [stan odtwarzania](https://developer.spotify.com/documentation/web-api/reference/get-information-about-the-users-current-playback).
-
-- Zmiana: `PUT /me/player/volume?volume_percent=0..100`. Bez `device_id` dotyczy aktywnego urządzenia. Wymaga Premium i zgody `user-modify-playback-state`, którą program już ma.
-- Odczyt: `GET /me/player` zwraca `device.volume_percent` (może być puste) i `device.supports_volume`. Program i tak pobiera ten stan, więc nie trzeba dodatkowych zapytań.
-- Gdy `supports_volume` to `false`: krótki napis „To urządzenie nie pozwala zmieniać głośności” i żadnego zapytania.
-
-### Jak wysyłać
-
-1. Nowy poziom od razu widać na ekranie.
-2. Obroty zbierają się w płytce, a jedno zapytanie idzie ok. 300 ms po ostatnim ruchu.
-3. Przy długim kręceniu najwyżej jedno zapytanie na sekundę, w ramach obecnego limitu 30 na minutę. Liczy się tylko ostatni poziom.
-4. Przez ok. 2–3 s po zmianie pomijać starszy poziom z odpytywania, żeby pasek nie skakał z powrotem.
-
-### Zachowanie do ustalenia
-
-- Krok 2–5% na ząbek, przy szybkim kręceniu większy.
-- Mały pasek głośności widoczny ok. 2 s po ostatnim ruchu.
-- Kręcenie budzi też zgaszony ekran. Do wyboru: czy pierwszy ząbek tylko budzi, jak dotyk, czy od razu zmienia głośność.
-- Przycisk: play/pauza albo wyciszenie. Wyciszenie musi pamiętać poprzedni poziom.
+- Długie naciśnięcie gałki jest zarezerwowane i na razie nic nie robi, np. wyciszenie z pamięcią poprzedniego poziomu.
 - Największa głośność w nocy, np. po 22:00.
-
-Pamięć: poniżej 1 KB (szacunek). Nakład pracy: średni, bo trzeba dodać czytanie głośności, polecenie, pasek i obsługę pokrętła.
-
-### Bez dodatkowych części
-
-Przyciski głośności „−” i „+” na ekranie. Wysyłanie i pasek są takie same, więc można zacząć od nich, a enkoder podpiąć później.
 
 ## Ekran z tekstem piosenki
 

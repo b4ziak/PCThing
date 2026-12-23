@@ -27,6 +27,7 @@
 #define TRYB_TESTOWY (ZRODLO_TESTOWE || TEST_SERWER || TEST_PROBA)
 
 static const int PIN_SCLK = 18, PIN_MOSI = 23, PIN_MISO = 19, PIN_LCD_CS = 15, PIN_DC = 2, PIN_RST = 4, PIN_DOTYK_CS = 21, PIN_BL = 16, PIN_BOOT = 0;
+static const int PIN_GALKA_A = 32, PIN_GALKA_B = 33, PIN_GALKA_SW = 27;      // sama EC11 bez rezystorow: podciaganie w ESP32, srodkowy pin i drugi koniec przycisku do GND
 static const uint32_t SPI_EKRAN_HZ = 40000000, SPI_DOTYK_HZ = 2500000;
 
 static const uint32_t ZEGAR_PO_MS = 2 * 60 * 1000;     // tyle bez muzyki i dotykania

@@ -52,6 +52,8 @@ struct Miejsce { char nazwa[40]; float szer, dl; };                    // dla po
 struct Ustawienia {
   uint8_t jasnosc, widok;            // jasnosc 10..100, widok: numer id z tabeli WIDOKI
   uint8_t wygaszacz = 1, ruch = 1;   // z ekranu "Ustawienia" (TabelaUstawien.cpp), wartosci domyslne
+  uint8_t galkaOdwr = 0;             // kierunek galki odwrocony
+  uint8_t galkaZboczy = 4;           // zboczy na zabek, 4 albo 2: program rozpoznaje sam, nie ma tego na ekranie
 };
 static const int ILE_ALBUMOW = 6;
 

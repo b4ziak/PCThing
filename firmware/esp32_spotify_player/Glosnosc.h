@@ -12,9 +12,11 @@ public:
   explicit Glosnosc(SpotifySource &s) : sp(s) {}
   void tick(uint32_t ms);                        // co obieg petli, po SpotifySource::tick
   bool ustaw(int procent);                       // false: teraz nie wolno, powod w stan()
-  bool zmien(int kroki) { return poziom() >= 0 && ustaw(poziom() + kroki * KROK); }
+  bool zmien(int kroki) { return zmienO(kroki * KROK); }
+  bool zmienO(int procent) { return poziom() >= 0 && ustaw(poziom() + procent); }
   int poziom() const;                            // co pokazac: 0..100, -1 nieznany
   Stan stan() const;
+  bool widoczna() const;                         // false: urzadzenie nie pozwala albo zadne nie gra, wiec ikony nie ma
   const char *powod() const;                     // zdanie dla czlowieka, gdy stan() != DZIALA
   uint32_t odmowy() const { return ileOdmow; }   // rosnie, gdy urzadzenie odrzucilo zmiane
 private:

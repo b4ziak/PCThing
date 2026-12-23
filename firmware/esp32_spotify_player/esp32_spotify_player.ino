@@ -3,6 +3,7 @@
 // Plytka: ESP32 Dev Module, podzial pamieci Huge APP. Biblioteki: LovyanGFX 1.3.1, WiFiManager 2.0.17.
 #include "AppConfig.h"
 #include "DisplayManager.h"
+#include "Enkoder.h"
 #include "FakeSpotify.h"
 #include "InputManager.h"
 #include "Lcd.h"
@@ -54,7 +55,7 @@ static uint32_t ileKl = 0, sumaKl = 0, najKl = 0;      // czas klatek zegara
 static TaskHandle_t zadanie = nullptr; static LogZasobow zasoby;
 static Plytka plytka;
 static DisplayManager ekrany(lcd, muzyka, plytka);
-static InputManager wejscie(lcd, pamiec);
+static InputManager wejscie(lcd, pamiec); static Enkoder galka;
 
 void setup() {
   ledcAttach(PIN_BL, 5000, 8); ledcWrite(PIN_BL, 0); pinMode(PIN_BOOT, INPUT_PULLUP);
@@ -66,7 +67,8 @@ void setup() {
   if (!rysowanieStart()) { Serial.println("BLAD;brak pamieci na rysowanie"); return; }
   if (!wejscie.start()) { ledcWrite(PIN_BL, 256); wejscie.kalibruj(); }
   static AlbumSummary a[ILE_ALBUMOW]; Ustawienia u{80, 0}; pamiec.wczytaj(u); int ile = pamiec.wczytajAlbumy(a, ILE_ALBUMOW);
-  Serial.printf("USTAWIENIA;jasnosc=%u;widok=%u;albumy=%d;wygaszacz=%u;ruch=%u\n", u.jasnosc, u.widok, ile, u.wygaszacz, u.ruch);
+  Serial.printf("USTAWIENIA;jasnosc=%u;widok=%u;albumy=%d;wygaszacz=%u;ruch=%u;galka odwrocona=%u;zboczy=%u\n", u.jasnosc, u.widok, ile, u.wygaszacz, u.ruch, u.galkaOdwr, u.galkaZboczy);
+  galka.galka.ustawZboczy(u.galkaZboczy); if (!galka.start()) Serial.println("GALKA;blad licznika impulsow");
   siec.start(); ekrany.start(millis(), u, a, ile);
 #if TRYB_TESTOWY
 #if ZRODLO_TESTOWE
@@ -91,7 +93,7 @@ void loop() {
 #endif
   }
   siec.tick(); wejscie.tick(t, ekrany);
-  uint32_t u0 = micros(); ekrany.tick(t); u0 = micros() - u0; zasoby.klatka(u0);
+  uint32_t u0 = micros(); galka.tick(t, ekrany); ekrany.tick(t); u0 = micros() - u0; zasoby.klatka(u0);
 #if TEST_PROBA
   if (u0 > 500) { ileKl++; sumaKl += u0; if (u0 > najKl) najKl = u0; }
 #endif
@@ -131,7 +133,7 @@ static void testTick(uint32_t t) {
 #endif
   while (Serial.available()) {
     char c = Serial.read(); if (c != '\n') { if (n < 31) w[n++] = c; continue; }
-    w[n] = 0; n = 0; int x, y, z;
+    w[n] = 0; n = 0; int x, y, z, q; (void)q;
     if (sscanf(w, "a %d", &x) == 1) ekrany.testAkcja(x);
     else if (sscanf(w, "d %d %d", &x, &y) == 2) { ekrany.gest(Gest::DOTKNIECIE, x, y); ekrany.gest(Gest::PUSZCZENIE, x, y); }
     else if (sscanf(w, "r %d %d %d", &x, &y, &z) == 3) { ekrany.gest(Gest::DOTKNIECIE, x, z); for (int i = 1; i <= 20; i++) { ekrany.gest(Gest::RUCH, x + (y - x) * i / 20, z); delay(10); } ekrany.gest(Gest::PUSZCZENIE, y, z); }
@@ -142,6 +144,8 @@ static void testTick(uint32_t t) {
     else if (sscanf(w, "e %d %d", &x, &y) == 2) { testWidoki = x; ekrany.czasMenu = y; }
     else if (sscanf(w, "w %d", &x) == 1) { Ustawienia u{80, 0}; pamiec.wczytaj(u); u.widok = x; pamiec.zapisz(u); }      // jak zapis starszej albo nowszej wersji; dziala po restarcie
     else if (sscanf(w, "v %d", &x) == 1) ekrany.glosnosc().zmien(x);      // kroki jak z enkodera
+    else if (sscanf(w, "g %d %d %d %d", &x, &y, &z, &q) == 4) galka.udawaj(x, y, z, q, 0);      // zabki, zboczy na zabek, ms na zbocze, drgania
+    else if (sscanf(w, "p %d", &x) == 1) galka.udawaj(0, 4, 1, false, x);                      // przycisk na x ms
     else if (w[0] == 'n') { plytka.ciemno = !plytka.ciemno; ekrany.odswiez(); }
 #endif
     else if (w[0] == 'i') Serial.printf("IP;%s\n", WiFi.localIP().toString().c_str());
@@ -161,7 +165,7 @@ static void testTick(uint32_t t) {
 #endif
     delay(1);      // PWM przelacza sie z koncem okresu
     const PlayerState &s = muzyka.stan();
-    Serial.printf("TEST;%s;ekran=%d;zgaszony=%d;pwm=%lu;utwor=%s;gra=%d;petla=%d;serce=%d;blad=%d;spi=%d;spokoj=%d;uklad=%d;chow=%d;widok=%d;wyg=%d;ruch=%d;glos=%d;gstan=%d;suwak=%d;wolne=%u;blok=%u;kod=%s\n", w, (int)ekrany.aktualny(), ekrany.zgaszony(), (unsigned long)ledcRead(PIN_BL), s.utworId, s.gra, (int)s.powtarzanie, s.polubiony, (int)muzyka.blad(), lcd.uspiony(), ekrany.spokojny(), ekrany.cichyUklad(), ekrany.bezPrzyciskow(), ekrany.idWidoku(), ekrany.ustawienia().wygaszacz, ekrany.ustawienia().ruch, ekrany.glosnosc().poziom(), (int)ekrany.glosnosc().stan(), ekrany.suwakGlosnosci(), heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), siec.setupKod());      // kod strony widac tylko w wersji testowej
+    Serial.printf("TEST;%s;ekran=%d;zgaszony=%d;pwm=%lu;utwor=%s;gra=%d;petla=%d;serce=%d;blad=%d;spi=%d;spokoj=%d;uklad=%d;chow=%d;widok=%d;wyg=%d;ruch=%d;glos=%d;gstan=%d;suwak=%d;zabkow=%lu;naciskow=%lu;zboczy=%d;wybudzen=%lu;wolne=%u;blok=%u;kod=%s\n", w, (int)ekrany.aktualny(), ekrany.zgaszony(), (unsigned long)ledcRead(PIN_BL), s.utworId, s.gra, (int)s.powtarzanie, s.polubiony, (int)muzyka.blad(), lcd.uspiony(), ekrany.spokojny(), ekrany.cichyUklad(), ekrany.bezPrzyciskow(), ekrany.idWidoku(), ekrany.ustawienia().wygaszacz, ekrany.ustawienia().ruch, ekrany.glosnosc().poziom(), (int)ekrany.glosnosc().stan(), ekrany.suwakGlosnosci(), galka.galka.zabkow, galka.przycisk.nacisniec, galka.galka.zboczy, ekrany.galkaWybudzen(), heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), siec.setupKod());      // kod strony widac tylko w wersji testowej
   }
 }
 #endif

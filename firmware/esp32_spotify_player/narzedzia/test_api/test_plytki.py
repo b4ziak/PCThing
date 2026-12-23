@@ -96,6 +96,27 @@ g = glos(15); ok(g[0] == g[1], f"kroki jak z enkodera: {g}, polecen {int(srv(V))
 czekaj(20); srv("glosnosc -1 1 d0"); w, d = do(lambda d: d["gstan"] == "3", 40); ok(w and d["glos"] == "-1", "null: nieznana"); srv("glosnosc 60 0 d0"); w, d = do(lambda d: d["gstan"] == "2", 40); a = int(srv(V)); cmd("d 250 180", .5); cmd("v 1", 1); d = cmd("s", 0); ok(w and d["glos"] == "60" and d["suwak"] == "0" and int(srv(V)) == a, "supports_volume false: ikona nie otwiera i nic nie wysyla")
 srv("glosnosc 60 1 d0"); do(lambda d: d["gstan"] == "0", 40); srv("status 1 403 - /volume"); cmd("v 2", 3); d = cmd("s", 0); ok(d["glos"] == "60" and d["gstan"] == "2" and d["blad"] == "0", "403: wraca prawdziwy poziom"); srv("glosnosc 30 1 d5"); w, d = do(lambda d: d["glos"] == "30" and d["gstan"] == "0", 40); ok(w, "  inne urzadzenie dziala")
 srv("status 1 429 8 /volume"); cmd("v 2", 3); a = int(srv("ile")); cmd("v 2", 1); d = cmd("s", 0); ok(d["blad"] == "1" and d["glos"] == "30" and int(srv("ile")) == a, "429: cisza"); w, d = do(lambda d: d["blad"] == "0", 40); ok(w and d["gstan"] == "0" and srv("jaka") == "30", "  wraca i nic zaleglego nie idzie"); srv("glosnosc 45 1 d0")
+# galka: watek plytki sam zwiera piny 32, 33 i 27, licznik impulsow widzi to jak prawdziwa galke. NIE uruchamiac, gdy galka stoi w pozycji zwierajacej
+def galka(z, zb, ms, dr=0, po=.4): d = cmd("s", 0); T = time.time(); cmd(f"g {z} {zb} {ms} {dr}", 0, "UDAJE;"); czekaj(max(0, po)); return int(cmd("s", 0)["zabkow"]) - int(d["zabkow"]), time.time() - T
+czekaj(20); srv("glosnosc 40 1 d0"); srv("gra 1"); do(lambda d: d["glos"] == "40" and d["gstan"] == "0" and d["gra"] == "1", 60); cmd("d 1 290"); d = cmd("s", 0); ok(d["zabkow"] == "0" and d["naciskow"] == "0", "bez ruchu: licznik stoi")
+for dr in (0, 1):
+    a = int(srv(V)); n = galka(10, 4, 50, dr)[0]; d = cmd("s", 0); g = glos(); ok(n == 10 and g == (60, 60) and d["suwak"] == "1", f"10 zabkow{' z drganiami' if dr else ''}: {n}, glosnosc {g}, polecen {int(srv(V)) - a}"); n = galka(-10, 4, 50, dr)[0]; g = glos(); ok(n == 10 and g == (40, 40), f"  i z powrotem: {n}, {g}"); czekaj(15)
+czekaj(20); a = int(srv(V)); n = galka(-20, 4, 6, 1)[0]; g = glos(15); ok(n == 20 and g == (0, 0), f"szybko w lewo, do zera: {n}, {g}, polecen {int(srv(V)) - a}"); n = galka(12, 4, 6, 1)[0]; g = glos(15); ok(n == 12 and g[0] == g[1] and 50 <= g[0] <= 72, f"szybko w prawo: {n}, {g}")
+czekaj(30); a = int(srv(V)); T = time.time(); r = 0; m = []
+while time.time() - T < 60: r += galka(25, 4, 6, 1, 0)[0] + galka(-25, 4, 6, 1, 0)[0]; m.append(pam())
+czekaj(.5); g = glos(30); ok(r % 50 == 0 and g[0] == g[1], f"60 s szybkiego krecenia: zabkow {r}, koncowa {g}, polecen {int(srv(V)) - a}, najwiecej na minute {srv('maks')}, wolne {min(x[0] for x in m)}"); ok(int(srv("maks")) <= 30, "  limit zachowany")
+czekaj(40); n = int(srv("ile /pause")); cmd("p 120", 0, "UDAJE;"); czekaj(2.5); d = cmd("s", 0); ok(int(srv("ile /pause")) == n + 1 and d["gra"] == "0" and d["naciskow"] == "1", "nacisniecie z drganiami: jedna pauza"); n = int(srv("ile POST")) + int(srv("ile PUT")); cmd("p 1500", 0, "UDAJE;"); czekaj(2); d = cmd("s", 0); ok(int(srv("ile POST")) + int(srv("ile PUT")) == n and d["gra"] == "0" and d["naciskow"] == "2", "  dlugie: nic"); n = int(srv("ile /play")); cmd("p 100", 0, "UDAJE;"); czekaj(2.5); ok(cmd("s", 0)["gra"] == "1", "  drugie krotkie: gra")
+cmd("d 342 28", .5); cmd("d 120 240", 1); z = cmd("s", 0)["zgaszony"]; a = int(srv(V)); galka(3, 4, 30); d = cmd("s", 0); ok(z == "1" and d["zgaszony"] == "0" and int(srv(V)) == a, "zgaszony: obrot tylko budzi"); czekaj(5)
+for i in range(8): galka(1, 2, 20, 1, .3)
+d = cmd("s", 0); z = int(d["zabkow"]); n = galka(10, 2, 60, 1)[0]; ok(d["zboczy"] == "2" and n == 10, f"galka z 2 zboczami rozpoznana: {d['zboczy']}, potem {n}")
+for i in range(10): galka(1, 4, 20, 1, .2)
+czekaj(1); ok(cmd("s", 0)["zboczy"] == "4", "  i z powrotem 4"); srv("glosnosc 45 1 d0")
+# ikona znika, gdy urzadzenie nie pozwala; galka tylko mowi dlaczego
+srv("glosnosc 40 1 d0"); srv("gra 1"); w, d = do(lambda d: d["gstan"] == "0" and d["glos"] == "40", 60); ok(w, "urzadzenie pozwala"); cmd("d 1 290"); cmd("d 250 180", .4); o = cmd("s", 0)["suwak"]; srv("glosnosc 40 0 d0"); T = time.time(); w = False
+while time.time() - T < 30 and not w: cmd("d 200 252", .3); d = cmd("s", 0); w = d["gstan"] == "2"
+czekaj(.5); d = cmd("s", 0); ok(o == "1" and w and d["suwak"] == "0", "zgoda znika przy otwartym suwaku: zamyka sie"); czekaj(4); a = int(srv(V)); cmd("d 250 180", .5); cmd("g 10 4 30 0", 0, "UDAJE;"); czekaj(1); d = cmd("s", 0); ok(d["suwak"] == "0" and int(srv(V)) == a and d["ekran"] == "1", "  dotyk i galka nic nie wysylaja")
+srv("glosnosc 55 1 d3"); w, d = do(lambda d: d["gstan"] == "0" and d["glos"] == "55", 40); cmd("d 250 180", .4); ok(w and cmd("s", 0)["suwak"] == "1", "inne urzadzenie: ikona wraca i dziala"); czekaj(6)
+srv("status 1 403 - /volume"); cmd("v 2", 3); d = cmd("s", 0); czekaj(75); d2 = cmd("s", 0); ok(d["gstan"] == d2["gstan"] == "2", "403: po minucie nadal ukryta"); srv("glosnosc 45 1 d0"); w, d = do(lambda d: d["gstan"] == "0", 40); ok(w, "  na innym urzadzeniu wraca")
 # ustawienia: wygaszacz i przesuwanie
 def ustaw(wyg, ruch):
     cmd("d 1 310", .1); cmd("d 390 28", .1); cmd("d 376 24", .1); d = cmd("s", 0); jest = d["ekran"] == "12"

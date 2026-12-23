@@ -3,6 +3,7 @@
 static const WierszUstawien USTAWIENIA[] = {
   {"wygaszacz", "Wygaszacz (zegar)", "Zegar po 2 minutach bez muzyki", "Zegar się nie pojawia", RodzajUstawienia::PRZELACZNIK, POLE(wygaszacz)},
   {"ruch", "Przesuwanie elementów", "Chroni ekran przed śladami obrazu", "Wyłączone: mogą zostawać ślady", RodzajUstawienia::PRZELACZNIK, POLE(ruch)},
+  {"galka_odwr", "Kierunek gałki", "Odwrócony: w lewo głośniej", "Zwykły: w prawo głośniej", RodzajUstawienia::PRZELACZNIK, POLE(galkaOdwr)},
 };
 static const int ILE = sizeof USTAWIENIA / sizeof *USTAWIENIA;
 #if ZRODLO_TESTOWE || TEST_SERWER

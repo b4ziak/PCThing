@@ -45,10 +45,12 @@ firmware/esp32_spotify_player/
 ├── WidokiOdtwarzania.h / .cpp  ← ekrany odtwarzania do wyboru w menu, tabela `WIDOKI`
 ├── Glosnosc.h / .cpp           ← wspólne zmienianie głośności dla suwaka i enkodera: poziom, kroki, kiedy wysłać
 ├── SuwakGlosnosci.h / .cpp     ← ikona głośnika i suwak na ekranie odtwarzania
+├── Enkoder.h / .cpp            ← gałka EC11 na pinach 32, 33 i 27, zbocza liczy sprzętowy licznik (PCNT)
+├── EnkoderLogika.h             ← ząbki, kierunek, szybkość i drgania styków, bez pinów, więc testuje się na komputerze
 ├── LogZasobow.h                ← raz na minutę linia ZASOBY: rdzenie, pamięć, stosy, sygnał, zapytania
 ├── TabelaUstawien.h / .cpp     ← wiersze ekranu „Ustawienia”, używane też przy zapisie
 ├── DisplayManager.h / .cpp     ← wszystkie ekrany i przejścia między nimi, inteligentne Previous (Core 1)
-└── InputManager.h / .cpp       ← filtrowanie dotyku i kalibracja; w v2: łatwe dopięcie fizycznych przycisków i enkodera EC11 na tych samych `SpotifyCommand`
+└── InputManager.h / .cpp       ← filtrowanie dotyku i kalibracja; w v2: łatwe dopięcie fizycznych przycisków na tych samych `SpotifyCommand`
 ```
 
 ---
@@ -104,8 +106,17 @@ enum class CommandType : uint8_t {
 
 - Wartości pośrednie idą tylko poniżej 18 zapytań w ostatniej minucie. Końcowe do 22 bez ograniczeń, a do 26 na zmianę z odpytywaniem. Reszta limitu zostaje dla dotyku.
 - Przez 3 s po zmianie odczytany poziom jest pomijany, żeby suwak nie skakał z powrotem. Inne urządzenie liczy się od razu, a stara zmiana wtedy przepada.
-- `403` przywraca prawdziwy poziom i blokuje głośność tego urządzenia na minutę. `404` tylko wyszarza głośnik. Po `429` obowiązuje zwykła cisza.
+- `403` przywraca prawdziwy poziom i ukrywa głośnik do zmiany urządzenia. Brak urządzenia (`204`) ukrywa go dopiero po drugiej takiej odpowiedzi, sprawdzanej po 3 s, żeby nie mrugał; po `404` wystarczy jedna. Po `429` obowiązuje zwykła cisza.
 - Po trzech nieudanych próbach albo po minucie czekania zmiana przepada i wraca prawdziwy poziom.
+
+### Gałka EC11
+
+- Licznik impulsów (PCNT) liczy wszystkie zbocza obu styków, także gdy program rysuje. Filtr sprzętowy usuwa zakłócenia krótsze niż 10 µs, a drganie jednego styku znosi się samo (+1 i −1).
+- Ząbek ma 4 zbocza albo 2, zależnie od egzemplarza. Program rozpoznaje to po pozycji spoczynkowej i zapamiętuje (`galka_zb`).
+- Szybkość liczy się z odstępu ząbków: od 120 ms 2%, od 60 ms 4%, krócej 6%. Po zmianie kierunku znowu 2%.
+- Przycisk: 25 ms bez zmian, żeby pominąć drgania. Zwarty od włączenia płytki jest pomijany do puszczenia.
+- Co minutę port szeregowy dostaje linię `GALKA` z liczbą zboczy, ząbków, naciśnięć i wybudzeń.
+- W wersji `serwer` polecenia `g` i `p` zwierają te piny od środka, więc odczyt można sprawdzić bez gałki.
 
 ### Jak dodać ekran odtwarzania
 
@@ -184,7 +195,8 @@ Działa tylko, gdy ekran pokazuje kod, najwyżej 10 minut. Zapis wymaga tego kod
 | `narzedzia/buduj.sh wgraj test` | zmyślone dane, bez połączeń |
 | `narzedzia/buduj.sh wgraj serwer` | płytka rozmawia z udawanym serwerem na komputerze |
 | `narzedzia/buduj.sh wgraj proba` | prawdziwe Spotify, tylko odczyt: polecenia zmieniające cokolwiek na koncie są zablokowane |
-| `narzedzia/test_api/test_api.sh <katalog>` | test zapytań na komputerze (125 sprawdzeń) |
+| `narzedzia/test_api/test_api.sh <katalog>` | test zapytań na komputerze (129 sprawdzeń) |
+| `narzedzia/test_galki/test_galki.sh` | odczyt gałki na komputerze (26 sprawdzeń) |
 | `narzedzia/podglad/pogoda.sh <katalog>` | obrazy efektów pogody i kontrola, czy animacja nie zostawia śladów |
 
 ---

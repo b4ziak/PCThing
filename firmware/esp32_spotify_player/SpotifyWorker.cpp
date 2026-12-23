@@ -7,7 +7,7 @@
 #include "Rysowanie.h"
 static const uint32_t CO_GRA = 5000, CO_PAUZA = 20000, CO_NIC = 30000, KONTROLA_1 = 500, KONTROLA_2 = 1500, STARE_POLECENIE = 5000, OSTATNIE_CO = 60000, ODSTEP_POLECEN = 400;
 static const uint32_t POGODA_CO = 20 * 60000, POGODA_PONOW = 5 * 60000, POGODA_WAZNA = 2 * 3600000;
-static const uint32_t GLOSNOSC_STARE_MS = 3000, GLOSNOSC_CZEKA_MS = 60000, GLOSNOSC_ZAKAZ_MS = 60000;
+static const uint32_t GLOSNOSC_STARE_MS = 3000, GLOSNOSC_CZEKA_MS = 60000, BRAK_SPRAWDZ_MS = 3000;
 static const int GLOSNOSC_POSREDNIE = 18, GLOSNOSC_SWOBODNIE = 22, GLOSNOSC_KONCOWE = 26;      // zapytan w ostatniej minucie: ponizej ilu wolno wyslac glosnosc
 static const uint32_t PRZERWY[3] = {1000, 2000, 5000}, PRZERWA_DLUGA = 30000;
 typedef std::lock_guard<std::mutex> Zamek;
@@ -87,7 +87,7 @@ void SpotifyWorker::opublikuj(const PlayerState &n) {
   if (!toSamo || !n.wolnoGlosnosc || n.glosnosc < 0) { if (miejsca[G_GLOSNOSC].jest && toSamo && !n.wolnoGlosnosc) wsp.odmowyGlosnosci++; miejsca[G_GLOSNOSC].jest = glosCzeka = false; }
   if (glosCzeka && !miejsca[G_GLOSNOSC].jest && t - glosOd >= GLOSNOSC_STARE_MS) glosCzeka = false;
   if (glosCzeka) wsp.glosnosc = g;                                          // ten odczyt moze byc starszy niz zmiana
-  if (glosZakaz && (glosZakaz != n.urzadzenie || t - glosZakazOd > GLOSNOSC_ZAKAZ_MS)) glosZakaz = 0;
+  if (glosZakaz && n.urzadzenie && glosZakaz != n.urzadzenie) glosZakaz = 0;
   if (glosZakaz) wsp.wolnoGlosnosc = false;
 }
 // ---------- glosnosc ----------
@@ -111,7 +111,8 @@ void SpotifyWorker::poGlosnosci(Miejsce &x, int s) {
     if (jeszcze && x.proby < 3) { if (!miejsca[G_GLOSNOSC].jest) { if (s != S_LIMIT) x.proby++; miejsca[G_GLOSNOSC] = x; } } else glosnoscWroc();
     return;
   }
-  Zamek z(m); glosnoscWroc(); if (s == 403) { glosZakaz = wsp.urzadzenie; glosZakazOd = t; wsp.wolnoGlosnosc = false; wsp.odmowyGlosnosci++; wer++; }
+  Zamek z(m); glosnoscWroc(); if (s == 403) { glosZakaz = wsp.urzadzenie; wsp.wolnoGlosnosc = false; wsp.odmowyGlosnosci++; wer++; }
+  if (s == 404) brakRaz = true;                                             // to juz pierwszy znak, ze urzadzenia nie ma
   if (s != 429 && s != S_STOP) nastepny = t;                                // sprawdz, jak jest naprawde
 }
 bool SpotifyWorker::zgodne(const PlayerState &n) const {
@@ -195,6 +196,7 @@ void SpotifyWorker::odpytaj() {
     uint32_t du = s == 204 ? 0 : n.urzadzenie; int gl = s == 204 ? -1 : n.glosnosc; bool wg = s == 200 && n.wolnoGlosnosc;
     if (s == 204) { Zamek z(m); n = wsp; n.postepMs = postepTeraz(); n.gra = false; }
     else if (!n.jestUtwor) { Zamek z(m); bool g = n.gra; n = wsp; n.gra = g && wsp.jestUtwor; n.postepMs = postepTeraz(); }        // chwila miedzy utworami
+    bool pierwszyBrak = false; { Zamek z(m); if (du) brakRaz = false; else if (wsp.urzadzenie && !brakRaz) { brakRaz = pierwszyBrak = true; du = wsp.urzadzenie; gl = glosPrawdziwa; wg = wsp.wolnoGlosnosc; } }      // jedna odpowiedz bez urzadzenia nic nie zmienia: ikona glosnosci nie mruga
     n.urzadzenie = du; n.glosnosc = gl; n.wolnoGlosnosc = wg;
     bool dobry = zgodne(n), nowsze; { Zamek z(m); nowsze = licz != licznikKomend; }
     if (nowsze) { nastepny = t + KONTROLA_1; return; }                     // w miedzyczasie bylo dotkniecie: ta odpowiedz jest juz nieaktualna
@@ -202,6 +204,7 @@ void SpotifyWorker::odpytaj() {
     kontrole = 0; oczG = ILE_GRUP; opublikuj(n); if (n.gra && bl == Blad::BRAK_URZADZENIA) bl = Blad::BRAK;
     uint32_t za = s == 204 ? CO_NIC : !n.gra ? CO_PAUZA : CO_GRA;
     if (n.gra && n.dlugoscMs > n.postepMs) { uint32_t kon = n.dlugoscMs - n.postepMs + 700; if (kon < za) za = kon < 1000 ? 1000 : kon; }
+    if (pierwszyBrak && za > BRAK_SPRAWDZ_MS) za = BRAK_SPRAWDZ_MS;
     nastepny = t + za; return;
   }
   if (s == 401) { odrzucony = true; ustawBlad(Blad::TOKEN, auth.kod[0] ? auth.kod : "401"); }

@@ -42,7 +42,8 @@ Powrót do: [[00 - Index]] | [[Plan działania]] | [[Decyzje i architektura]]
 | **Wyświetlacz + dotyk** | Czerwony moduł **TFT IPS 3.5" `320×480` `ILI9488`** + dotyk rezystancyjny **`XPT2046`**, slot SD (nieużywany), logika 3.3 V | ~38–55 zł | ✅ Posiadany, działa |
 | **Przewody / prototyp** | Przewody DuPont (żeńsko-żeńskie i żeńsko-męskie) + mała płytka stykowa | ~10 zł | ✅ Posiadane (lista: [[Podłączenie ekranu i dotyku]]) |
 | **Zasilanie** | Przewód USB z liniami danych + ładowarka 5V min. 1 A | posiadane | OK |
-| *(Przyszłość — Etap 4+)* | 3–4 przyciski tact switch + enkoder obrotowy EC11 | ~10–15 zł | Planowane później |
+| **Gałka** | enkoder obrotowy **EC11 z przyciskiem**, sam, bez płytki i rezystorów; 20 ząbków na obrót | posiadany | program gotowy, podłączenie do potwierdzenia |
+| *(Przyszłość — Etap 4+)* | 3–4 przyciski tact switch | ~5 zł | Planowane później |
 
 ---
 
@@ -73,12 +74,27 @@ Powrót do: [[00 - Index]] | [[Plan działania]] | [[Decyzje i architektura]]
 > [!note] Różnica względem pierwotnego planu
 > Plan zakładał `CS=5`, `DC=16`, `RST=17`, `BL=GPIO 4` (PWM jasności) i ekran 2.4–2.8". W działającej wersji jest ekran 3.5" i pinout jak wyżej. `BL` jest na `GPIO 16` (PWM).
 
-### Zarezerwowane wolne GPIO na przyszłość (Etap 4+: przyciski fizyczne + enkoder EC11)
+### Gałka EC11 (głośność i pauza)
+
+**Przed podłączaniem odłącz USB.** Położenie na płytce: widok z góry, USB do góry, licząc od USB. Na gałce nie ma napisów: po jednej stronie są trzy piny, po drugiej dwa.
+
+| Pin gałki | ESP32 | Położenie od USB |
+|---|---|---|
+| strona z 3 pinami, skrajny (A) | 32 | prawa, 13. |
+| strona z 3 pinami, **środkowy** (C) | GND | prawa, 6. |
+| strona z 3 pinami, drugi skrajny (B) | 33 | prawa, 12. |
+| strona z 2 pinami, jeden (przycisk) | 27 | prawa, 9. |
+| strona z 2 pinami, drugi (przycisk) | GND | lewa, 13., albo ten sam rząd GND na płytce stykowej |
+| dwie szerokie metalowe blaszki po bokach | nic | tylko mocowanie |
+
+- Nie podłączać `3V3` ani `5V`. Podciąganie jest w ESP32, więc rezystory nie są potrzebne.
+- Zamiana A z B tylko odwraca kierunek. Poprawia to „Ustawienia” → „Kierunek gałki”.
+- Dwa piny przycisku można zamienić miejscami.
+
+### Zarezerwowane wolne GPIO na przyszłość (Etap 4+: przyciski fizyczne)
 Wszystkie poniższe piny mają wewnętrzny `INPUT_PULLUP` (wystarczy zwierać przyciskiem do `GND`, bez zewnętrznych rezystorów):
-- `GPIO 25`, `GPIO 26`, `GPIO 27` — np. fizyczne przyciski `Prev`, `Play/Pause`, `Next`
-- `GPIO 32`, `GPIO 33` — kanały `CLK` i `DT` enkodera obrotowego EC11
-- `GPIO 13` / `GPIO 14` — kliknięcie enkodera `SW` oraz przycisk `Back`
-- Wolne zapasowo: `GPIO 5`, `17`, `22` (wszystkie nadal niezajęte w działającej wersji)
+- `GPIO 13`, `GPIO 14`, `GPIO 25`, `GPIO 26` — np. fizyczne przyciski `Prev`, `Play/Pause`, `Next`, `Back`
+- Wolne zapasowo: `GPIO 5`, `17`, `22` (`17` i `22` przewidziane dla mikrofonu, [[Przyszłe pomysły]]) (wszystkie nadal niezajęte w działającej wersji)
 
 ---
 

@@ -7,6 +7,7 @@ Glosnosc::Stan Glosnosc::stan() const {
   if (!s.wolnoGlosnosc) return Stan::NIE_POZWALA;
   return s.glosnosc < 0 ? Stan::NIEZNANA : Stan::DZIALA;
 }
+bool Glosnosc::widoczna() const { const PlayerState &s = sp.stan(); return s.urzadzenie && s.wolnoGlosnosc && sp.blad() != Blad::BRAK_URZADZENIA; }
 const char *Glosnosc::powod() const {
   switch (stan()) {
     case Stan::NIE_POZWALA: return "To urządzenie nie pozwala zmieniać głośności";

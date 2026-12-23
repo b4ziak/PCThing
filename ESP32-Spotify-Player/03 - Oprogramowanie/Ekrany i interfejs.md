@@ -46,9 +46,26 @@ Zmienia głośność urządzenia, na którym gra muzyka (dodane 23.12).
 - Mały głośnik z procentem: na „Okładce” pod wykonawcą, na „Przyciskach” między sercem a zapętlaniem. Pod wykonawcą na „Przyciskach” pole dotyku zachodziłoby na „poprzedni”. Rysunek jest inny, gdy jest wyciszone, cicho (do 50%) i głośno.
 - Dotknięcie głośnika zamienia przyciski na suwak z „−” i „+” po 5%. Pasek można przeciągać albo dotknąć w wybranym miejscu.
 - Suwak znika 4 s po ostatnim dotyku albo po dotknięciu obok. To dotknięcie nic innego nie naciska.
-- Gdy urządzenie nie pozwala zmieniać głośności albo poziom jest nieznany, głośnik jest ciemnoszary, a dotknięcie pokazuje na dole powód.
+- Gdy urządzenie nie pozwala zmieniać głośności albo żadne nie jest aktywne, głośnika nie ma wcale, a jego miejsce nie reaguje na dotyk. Reszta ekranu stoi w miejscu. Głośnik wraca sam (zmiana na prośbę Filipa, 23.12).
+- Gdy Spotify nie podaje poziomu, głośnik zostaje bez liczby, a dotknięcie pokazuje na dole powód.
+- Gdy zgoda zniknie przy otwartym suwaku, suwak się zamyka i wracają przyciski.
 - W spokojnym widoku głośnik znika razem z przyciskami.
 - Podgląd: `firmware/esp32_spotify_player/podglad/glosnosc.png`.
+
+### Gałka
+Zmienia głośność i zatrzymuje muzykę (program gotowy 23.12).
+
+| Ruch | Działanie |
+|---|---|
+| Jeden ząbek | głośność o 2%; szybciej 4%, najszybciej 6% na ząbek |
+| Krótkie naciśnięcie | graj albo pauza, w chwili puszczenia |
+| Długie naciśnięcie (od 0,7 s) | na razie nic |
+
+- Obrót pokazuje ten sam suwak co dotyk. Znika 4 s po ostatnim ruchu. Na listach, w menu i ustawieniach zamiast niego jest wąski pasek na dole.
+- W szarym i spokojnym widoku obrót od razu zmienia głośność i przywraca zwykły ekran.
+- Na zegarze i przy zgaszonym ekranie pierwszy obrót albo naciśnięcie tylko budzi. Kręcenie bez przerwy liczy się jako jeden obrót.
+- Gdy urządzenie nie pozwala zmieniać głośności, obrót pokazuje tylko krótki napis, najwyżej raz na 7 s, i nic nie wysyła.
+- Na ekranie błędu, startu i konfiguracji gałka nic nie zmienia.
 
 ### Menu „Wybierz ekran”
 - Otwiera je ikona z czterema kafelkami na górze ekranu odtwarzania (zmiana z 23.12; wcześniej ikona od razu przełączała widok).
@@ -65,6 +82,7 @@ Otwiera je mała szara zębatka na górze menu „Wybierz ekran” (zmiana z 23.
 |---|---|---|
 | Wygaszacz (zegar) | zegar po 2 minutach bez muzyki, po kolejnych 30 ekran gaśnie | zegar się nie pojawia; zostaje ekran odtwarzania, a ekran gaśnie po 30 minutach bez muzyki i dotyku |
 | Przesuwanie elementów | zegar co minutę i spokojny widok co jakiś czas zmieniają miejsce | wszystko stoi w miejscu: zegar na środku, a po 5 minutach z ekranu odtwarzania znikają tylko przyciski i ikony; mogą zostawać ślady |
+| Kierunek gałki | odwrócony: w lewo głośniej | zwykły: w prawo głośniej (**domyślnie**) |
 
 Bez wygaszacza:
 - ekran odtwarzania szarzeje po 2 minutach i przechodzi w spokojny widok po 5, także na pauzie i gdy nic nie gra (wtedy widać „Nic nie gra” i godzinę);
@@ -84,7 +102,7 @@ Bez wygaszacza:
 
 - Spokojny widok zmienia układ przy każdym utworze i najrzadziej co 5 minut. Z okładką są 2 układy (okładka po prawej i po lewej), bez okładki 4.
 - Gdy przesuwanie elementów jest wyłączone, układ się nie zmienia: okładka, napisy, godzina i pasek zostają dokładnie tam, gdzie na zwykłym ekranie, także po zmianie utworu i po dotyku. Za długi tytuł nadal się przewija.
-- Pierwszy dotyk w spokojnym widoku tylko przywraca przyciski. Błąd wymagający działania też go przerywa.
+- Pierwszy dotyk w spokojnym widoku tylko przywraca przyciski, a [[#Gałka|gałka]] działa od razu. Błąd wymagający działania też go przerywa.
 - Czasy: `SPOKOJ_PO_MS`, `CICHY_PO_MS` i `CICHY_RUCH_MS` w `AppConfig.h`.
 
 ### 3. Albumy

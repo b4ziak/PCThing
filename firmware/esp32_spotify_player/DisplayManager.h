@@ -26,6 +26,9 @@ public:
   bool bezPrzyciskow() const { return cichy || schowane; }
   int cichyUklad() const { return cichy ? uklad : -1; }        // -1: zwykly widok
   Glosnosc &glosnosc() { return glos; }                         // dla enkodera: glosnosc().zmien(kroki)
+  void galkaObrot(int procent);                                 // ze znakiem, przed odwroceniem kierunku
+  void galkaNacisk(); void galkaKrotko(); void galkaRodzaj(int zboczy);
+  uint32_t galkaWybudzen() const { return wybudzen; }
   bool suwakGlosnosci() const { return suwak; }
   int ileAlbumow() const { return nAlb; }
   const AlbumSummary &album(int i) const { return alb[i]; }
@@ -48,7 +51,7 @@ private:
   void guzik(Plotno &p, Obszar o, const char *t, bool glowny);
   void dotkniecie(int x, int y);
   void dotOdtwarzanie(int x, int y);
-  void suwakJasnosci(int x);
+  void suwakJasnosci(int x); bool obudzGalka(); bool ekranZGlosnoscia() const;
   int stronMenu() const; Obszar poleWidoku(int i) const; void wybierzWidok(const Widok &w); void sprawdzMenu();
   int stronUstawien() const; Obszar poleUstawienia(int i) const; void rysUstawienia(Plotno &p);
   void strzalki(Plotno &p, bool gora, bool dol, int od, int kon, int n);
@@ -71,4 +74,5 @@ private:
   AlbumSummary wybrany{}; int strona = 0;
   Blad blad = Blad::BRAK; bool bladTest = false;      // bladTest: udawany, z napisem TEST
   Obszar guziki[2]{}; SuwakGlosnosci sg{*this};
+  uint32_t wybudzen = 0, obrotOd = 0; bool galkaBudzi = false, naciskBudzi = false;      // Budzi: ten sam ruch, ktory obudzil ekran, nic wiecej nie robi
 };

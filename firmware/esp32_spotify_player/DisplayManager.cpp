@@ -91,6 +91,7 @@ void DisplayManager::tick(uint32_t ms) {
   if (s.gra && !s.podcast && s.album.id[0] && strcmp(ostAlbum, s.album.id)) { KOPIUJ(ostAlbum, s.album.id); scalAlbumy(); if (e == Ekran::ALBUMY) maluj(CALY); }
 
   sprawdzBledy(); pasekZajety = bladDrobny(blad) || sg.jestNapis(); sprawdzZegar(); sprawdzMenu();
+  if (!zgas && !uspiony) sg.tick(e == Ekran::ODTWARZANIE ? wid->glosnosc : nullptr);
   switch (e) {
     case Ekran::ODTWARZANIE: tickOdtwarzanie(); break;
     case Ekran::UTWORY: { static bool byly = true; bool g = sp.utworyGotowe(wybrany.id); if (g && !byly) maluj(CALY); byly = g; break; }
@@ -148,7 +149,6 @@ uint32_t DisplayManager::ruchCichego() const {
 void DisplayManager::nastepnyUklad() { uklad = (uklad + 1) % wid->ileCichych; ukladOd = teraz; }
 void DisplayManager::tickOdtwarzanie() {
   if (zgas) return;
-  sg.tick(wid->glosnosc);
   const PlayerState &s = sp.stan();
   if (strcmp(s.utworId, pok.utworId) || strcmp(s.album.okladka, pok.album.okladka) || s.podcast != pok.podcast || s.jestUtwor != pok.jestUtwor) {
     bool inny = strcmp(s.utworId, pok.utworId); utworOd = teraz;
@@ -249,7 +249,7 @@ void DisplayManager::tresc(Plotno &p) {
     default: break;
   }
   if (!cichy) malyZegar(p);
-  if (sg.jestNapis() && e == Ekran::ODTWARZANIE && !bladDrobny(blad)) sg.rysujNapis(p);
+  if (sg.jestNapis() && !bladDrobny(blad)) sg.rysujNapis(p);
   if (bladDrobny(blad) && e != Ekran::BLAD) {
     p.ramka(0, 288, 480, 32, 0, 0x7A4B00);
     const char *k = sp.kodBledu(); char b[96];
@@ -375,6 +375,27 @@ void DisplayManager::gest(Gest g, int x, int y) {
   bool byl = spokoj; spokoj = false; dotkniecie(x, y);
   if (byl && e == Ekran::ODTWARZANIE) malujBezOkladki();
 }
+// ---------- galka ----------
+static const uint32_t OBROT_PRZERWA_MS = 300;
+bool DisplayManager::obudzGalka() {      // true: ekran spal, wiec ten ruch tylko budzi
+  aktywnosc = dotykOd = jasnyOd = teraz;
+  if (zgas || e == Ekran::ZEGAR) {
+    wybudzen++; zgas = false; if (e == Ekran::ZEGAR) idz(poprzedni); else { budz(); spokoj = cichy = schowane = false; maluj(CALY); podswietl(); }
+    return true;
+  }
+  if (cichy) { cichy = spokoj = false; maluj(CALY); } else if (schowane || spokoj) { schowane = spokoj = false; if (e == Ekran::ODTWARZANIE) malujBezOkladki(); }
+  return false;
+}
+bool DisplayManager::ekranZGlosnoscia() const { return e != Ekran::START && e != Ekran::BLAD && e != Ekran::WIFI && e != Ekran::LOGOWANIE; }
+void DisplayManager::galkaObrot(int procent) {
+  if (galkaBudzi && teraz - obrotOd < OBROT_PRZERWA_MS) { obrotOd = teraz; return; }      // dalszy ciag krecenia, ktore obudzilo
+  obrotOd = teraz; galkaBudzi = obudzGalka(); if (galkaBudzi || !ekranZGlosnoscia()) return;
+  sg.zGalki(e == Ekran::ODTWARZANIE ? wid->glosnosc : nullptr, ust.galkaOdwr ? -procent : procent);
+}
+void DisplayManager::galkaNacisk() { naciskBudzi = obudzGalka(); }
+void DisplayManager::galkaKrotko() { if (!naciskBudzi && ekranZGlosnoscia() && sp.stan().jestUtwor) wyslij(CommandType::TOGGLE_PLAY_PAUSE); }
+void DisplayManager::galkaRodzaj(int z) { ust.galkaZboczy = z; pl.zapiszUstawienia(ust); }
+
 void DisplayManager::suwakJasnosci(int x) {
   int j = 10 + (x - SUWAK.x) * 90 / SUWAK.w; j = j < 10 ? 10 : j > 100 ? 100 : j;
   if (j == ust.jasnosc) return;

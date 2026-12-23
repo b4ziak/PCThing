@@ -36,11 +36,11 @@ Widok z góry, złącze USB skierowane do góry. Numer to pozycja licząc od USB
 | 0 (zostawić wolny) | 6 | GND |
 | **4** → RST | 7 | 12 |
 | **16** → BL (PWM) | 8 | 14 |
-| 17 | 9 | 27 |
+| 17 | 9 | **27** → przycisk gałki |
 | 5 | 10 | 26 |
 | **18** → SCK, TCK | 11 | 25 |
-| **19** → TDO | 12 | 33 |
-| GND | 13 | 32 |
+| **19** → TDO | 12 | **33** → gałka B |
+| GND | 13 | **32** → gałka A |
 | **21** → TCS | 14 | 35 |
 | RX | 15 | 34 |
 | TX | 16 | VN |
@@ -55,4 +55,4 @@ Widok z góry, złącze USB skierowane do góry. Numer to pozycja licząc od USB
 - `2` i `D2` to dwa różne piny. Do ekranu idzie `2` (lewa strona, 5. od USB).
 - Pin `0` wygląda na płytce jak „C”.
 
-Pełna tabela połączeń: [[Podłączenie ekranu i dotyku]].
+Pełna tabela połączeń: [[Podłączenie ekranu i dotyku]], gałka: [[Sprzęt i schemat połączeń#Gałka EC11 (głośność i pauza)]].

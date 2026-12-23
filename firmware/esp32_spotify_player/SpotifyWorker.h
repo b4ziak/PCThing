@@ -70,7 +70,7 @@ private:
   PlayerState wsp{}; uint32_t wspCzas = 0, wer = 0, licznikKomend = 0; Miejsce miejsca[ILE_GRUP] = {}; int wTrakcie = -1;
   char kod[28] = ""; char utwAlbum[24] = ""; bool utwGotowe = false; int utwIle = 0; TrackSummary utw[MAKS_UTWOROW]; DeviceInfo urz[5]; int urzIle = 0; AlbumSummary ost[ILE_ALBUMOW]; int ostIle = 0;
   Pogoda pog{}; bool pogJest = false;
-  int glosPrawdziwa = -1, glosWyslana = -1, glosWTrakcie = -1; uint32_t glosOd = 0, glosZakaz = 0, glosZakazOd = 0; bool glosCzeka = false;      // glosCzeka: krotko po zmianie, starsze odczyty sa pomijane
+  int glosPrawdziwa = -1, glosWyslana = -1, glosWTrakcie = -1; uint32_t glosOd = 0, glosZakaz = 0; bool glosCzeka = false, brakRaz = false;      // glosCzeka: krotko po zmianie, starsze odczyty sa pomijane
   mutable std::mutex mo; Okladka duza, male[ILE_ALBUMOW]; uint32_t licznikUzyc = 0;
 
   // tylko watek ekranu
