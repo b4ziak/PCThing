@@ -53,7 +53,7 @@ Zmienia głośność urządzenia, na którym gra muzyka (dodane 23.12).
 - Podgląd: `firmware/esp32_spotify_player/podglad/glosnosc.png`.
 
 ### Gałka
-Zmienia głośność i zatrzymuje muzykę (program gotowy 23.12).
+**Zasada: gdy głównym elementem ekranu jest suwak, gałka zmienia ten suwak, a wszędzie indziej głośność.** Dziś własny suwak ma tylko ekran „Jasność”. Pasek postępu utworu pokazuje czas i gałka go nie rusza. Krótkie naciśnięcie zatrzymuje muzykę.
 
 | Ruch | Działanie |
 |---|---|
@@ -62,6 +62,8 @@ Zmienia głośność i zatrzymuje muzykę (program gotowy 23.12).
 | Długie naciśnięcie (od 0,7 s) | na razie nic |
 
 - Obrót pokazuje ten sam suwak co dotyk. Znika 4 s po ostatnim ruchu. Na listach, w menu i ustawieniach zamiast niego jest wąski pasek na dole.
+- Na ekranie „Jasność” obrót zmienia jasność tak samo: 2% na ząbek, szybciej do 6%, od 10 do 100%. Działa od razu, a zapisuje się 1 s po ostatnim obrocie. Suwak pod palcem działa jak wcześniej.
+- Kręcenie w chwili zmiany ekranu jest pomijane, aż gałka na chwilę stanie (0,3 s).
 - W szarym i spokojnym widoku obrót od razu zmienia głośność i przywraca zwykły ekran.
 - Na zegarze i przy zgaszonym ekranie pierwszy obrót albo naciśnięcie tylko budzi. Kręcenie bez przerwy liczy się jako jeden obrót.
 - Gdy urządzenie nie pozwala zmieniać głośności, obrót pokazuje tylko krótki napis, najwyżej raz na 7 s, i nic nie wysyła.

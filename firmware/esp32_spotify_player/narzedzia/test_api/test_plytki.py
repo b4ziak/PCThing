@@ -117,6 +117,11 @@ while time.time() - T < 30 and not w: cmd("d 200 252", .3); d = cmd("s", 0); w =
 czekaj(.5); d = cmd("s", 0); ok(o == "1" and w and d["suwak"] == "0", "zgoda znika przy otwartym suwaku: zamyka sie"); czekaj(4); a = int(srv(V)); cmd("d 250 180", .5); cmd("g 10 4 30 0", 0, "UDAJE;"); czekaj(1); d = cmd("s", 0); ok(d["suwak"] == "0" and int(srv(V)) == a and d["ekran"] == "1", "  dotyk i galka nic nie wysylaja")
 srv("glosnosc 55 1 d3"); w, d = do(lambda d: d["gstan"] == "0" and d["glos"] == "55", 40); cmd("d 250 180", .4); ok(w and cmd("s", 0)["suwak"] == "1", "inne urzadzenie: ikona wraca i dziala"); czekaj(6)
 srv("status 1 403 - /volume"); cmd("v 2", 3); d = cmd("s", 0); czekaj(75); d2 = cmd("s", 0); ok(d["gstan"] == d2["gstan"] == "2", "403: po minucie nadal ukryta"); srv("glosnosc 45 1 d0"); w, d = do(lambda d: d["gstan"] == "0", 40); ok(w, "  na innym urzadzeniu wraca")
+# galka i palec na ekranie jasnosci, zapis po restarcie
+srv("glosnosc 40 1 d0"); srv("gra 1"); do(lambda d: d["glos"] == "40" and d["gra"] == "1", 60); czekaj(1); cmd("d 1 290"); cmd("d 342 28", .5); cmd("d 240 140", .5); a = int(srv(V)); p = int(cmd("s", 0)["jasn"]); cmd("g 5 4 50 1", 0, "UDAJE;"); czekaj(.3); q = int(cmd("s", 0)["jasn"]); ok(q == p + 10, f"galka rozjasnia: {p} -> {q}"); cmd("g -5 4 50 1", 0, "UDAJE;"); czekaj(.3); ok(int(cmd("s", 0)["jasn"]) == p, "  i z powrotem"); cmd("g -40 4 6 1", 0, "UDAJE;"); czekaj(.3); lo = int(cmd("s", 0)["jasn"]); cmd("g 40 4 6 1", 0, "UDAJE;"); czekaj(.3); hi = int(cmd("s", 0)["jasn"]); d = cmd("s", 0); ok((lo, hi) == (10, 100) and d["ekran"] == "5" and d["glos"] == "40" and int(srv(V)) == a, f"  granice: {lo} i {hi}, zadnej zmiany glosnosci")
+cmd("r 440 240 140", .5); ok(int(cmd("s", 0)["jasn"]) == p, "palec na suwaku nadal dziala"); cmd("d 28 24", .6); cmd("g 5 4 50 0", 0, "UDAJE;"); g = glos(); ok(g == (50, 50) and int(cmd("s", 0)["jasn"]) == p, f"po wyjsciu galka znowu zmienia glosnosc: {g}")
+czekaj(5); cmd("d 342 28", .5); cmd("g -5 4 50 0", 0, "UDAJE;"); czekaj(1.5)
+cmd("d 28 24", .5)
 # ustawienia: wygaszacz i przesuwanie
 def ustaw(wyg, ruch):
     cmd("d 1 310", .1); cmd("d 390 28", .1); cmd("d 376 24", .1); d = cmd("s", 0); jest = d["ekran"] == "12"

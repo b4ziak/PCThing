@@ -15,6 +15,8 @@ static const Obszar STRZ_GORA = {420, 50, 56, 114}, STRZ_DOL = {420, 170, 56, 11
 static const Obszar ZEBATKA = {350, 0, 52, 47};      // mala szara ikona, pole dotyku wieksze
 static const Obszar SUWAK = {40, 120, 400, 40}, WYGAS = {20, 214, 210, 52}, MIEJSCE = {250, 214, 210, 52};
 
+static const uint32_t OBROT_PRZERWA_MS = 300;      // tyle bez ruchu galki konczy jedno krecenie
+
 // ---------- przejscia ----------
 void DisplayManager::start(uint32_t ms, const Ustawienia &u, const AlbumSummary *a, int ile) {
   teraz = aktywnosc = startMs = utworOd = ms; ust = u;
@@ -25,7 +27,7 @@ void DisplayManager::start(uint32_t ms, const Ustawienia &u, const AlbumSummary 
   maluj(CALY); podswietl();
 }
 void DisplayManager::idz(Ekran n) {
-  sg.schowaj(); uspiony = spokoj = cichy = schowane = false; dotykOd = jasnyOd = teraz; if (n == Ekran::ZEGAR) zegarOd = teraz;
+  sg.schowaj(); utnijObrot(); uspiony = spokoj = cichy = schowane = false; dotykOd = jasnyOd = teraz; if (n == Ekran::ZEGAR) zegarOd = teraz;
   budz();
   if (n == Ekran::ODTWARZANIE) { utworOd = teraz; pokSek = -1; }
   if (n == Ekran::START) { startMs = teraz; blad = Blad::BRAK; }
@@ -68,7 +70,8 @@ void DisplayManager::scalAlbumy() {
 
 // ---------- petla ----------
 void DisplayManager::tick(uint32_t ms) {
-  teraz = ms; sp.tick(ms); glos.tick(ms); const PlayerState &s = sp.stan();
+  teraz = ms; sj.tick(ms); if (wid->suwak) wid->suwak->tick(ms);
+  sp.tick(ms); glos.tick(ms); const PlayerState &s = sp.stan();
   uint32_t m = pl.sekundy() / 60; if (m != minuta && e != Ekran::ZEGAR && !zgas) { minuta = m; maluj(cichy ? wid->godzinaCicha(*this) : MALY_ZEGAR); }
   if (e == Ekran::START) {
     StanWifi w = pl.wifi();
@@ -201,7 +204,7 @@ void DisplayManager::rysUstawienia(Plotno &p) {
   if (stronUstawien() > 1) strzalki(p, stronaUst > 0, stronaUst + 1 < stronUstawien(), od + 1, od + WIERSZE_UST < n ? od + WIERSZE_UST : n, n);
 }
 void DisplayManager::wybierzWidok(const Widok &w) {
-  if (&w != wid) { if (wid->koniec) wid->koniec(); wid = &w; if (wid->start) wid->start(); }
+  if (&w != wid) { if (wid->suwak) wid->suwak->dokoncz(); if (wid->koniec) wid->koniec(); wid = &w; if (wid->start) wid->start(); }
   ust.widok = w.id; pl.zapiszUstawienia(ust); idz(Ekran::ODTWARZANIE);
 }
 void DisplayManager::strzalki(Plotno &p, bool gora, bool dol, int od, int kon, int n) {
@@ -362,9 +365,9 @@ void DisplayManager::rysLogowanie(Plotno &p) {
 void DisplayManager::gest(Gest g, int x, int y) {
   x = x < 0 ? 0 : x > 479 ? 479 : x; y = y < 0 ? 0 : y > 319 ? 319 : y;
   aktywnosc = dotykOd = jasnyOd = teraz;
-  if (g == Gest::PUSZCZENIE) { ignoruj = false; sg.puszczenie(); if (naSuwaku && jasnoscZmieniona) pl.zapiszUstawienia(ust); naSuwaku = jasnoscZmieniona = false; return; }
+  if (g == Gest::PUSZCZENIE) { ignoruj = false; sg.puszczenie(); sj.puszczony(); naSuwaku = false; return; }
   if (ignoruj) return;
-  if (g == Gest::RUCH) { if (naSuwaku) suwakJasnosci(x); else sg.ruch(x); return; }
+  if (g == Gest::RUCH) { if (naSuwaku) sj.zDotyku(x, SUWAK.x, SUWAK.w); else sg.ruch(x); return; }
   if (zgas || e == Ekran::ZEGAR) {          // pierwsze dotkniecie tylko budzi
     ignoruj = true; zgas = false;
     if (e == Ekran::ZEGAR) idz(poprzedni); else { budz(); jasnyOd = teraz; spokoj = cichy = schowane = false; maluj(CALY); podswietl(); }
@@ -376,7 +379,16 @@ void DisplayManager::gest(Gest g, int x, int y) {
   if (byl && e == Ekran::ODTWARZANIE) malujBezOkladki();
 }
 // ---------- galka ----------
-static const uint32_t OBROT_PRZERWA_MS = 300;
+GlownySuwak *DisplayManager::glownySuwak() {      // ten na wierzchu; ekran bez wlasnego suwaka: glosnosc
+  sg.pole = e == Ekran::ODTWARZANIE ? wid->glosnosc : nullptr;
+  switch (e) {
+    case Ekran::START: case Ekran::BLAD: case Ekran::WIFI: case Ekran::LOGOWANIE: return nullptr;
+    case Ekran::JASNOSC: return &sj;
+    case Ekran::ODTWARZANIE: return suwak || !wid->suwak ? &sg : wid->suwak;
+    default: return &sg;
+  }
+}
+void DisplayManager::utnijObrot() { if (obrotOd && teraz - obrotOd < OBROT_PRZERWA_MS) obrotUciety = true; }
 bool DisplayManager::obudzGalka() {      // true: ekran spal, wiec ten ruch tylko budzi
   aktywnosc = dotykOd = jasnyOd = teraz;
   if (zgas || e == Ekran::ZEGAR) {
@@ -386,21 +398,20 @@ bool DisplayManager::obudzGalka() {      // true: ekran spal, wiec ten ruch tylk
   if (cichy) { cichy = spokoj = false; maluj(CALY); } else if (schowane || spokoj) { schowane = spokoj = false; if (e == Ekran::ODTWARZANIE) malujBezOkladki(); }
   return false;
 }
-bool DisplayManager::ekranZGlosnoscia() const { return e != Ekran::START && e != Ekran::BLAD && e != Ekran::WIFI && e != Ekran::LOGOWANIE; }
 void DisplayManager::galkaObrot(int procent) {
-  if (galkaBudzi && teraz - obrotOd < OBROT_PRZERWA_MS) { obrotOd = teraz; return; }      // dalszy ciag krecenia, ktore obudzilo
-  obrotOd = teraz; galkaBudzi = obudzGalka(); if (galkaBudzi || !ekranZGlosnoscia()) return;
-  sg.zGalki(e == Ekran::ODTWARZANIE ? wid->glosnosc : nullptr, ust.galkaOdwr ? -procent : procent);
+  if (obrotUciety && teraz - obrotOd < OBROT_PRZERWA_MS) { obrotOd = teraz; if (!zgas && e != Ekran::ZEGAR) aktywnosc = dotykOd = jasnyOd = teraz; return; }
+  obrotOd = teraz; obrotUciety = obudzGalka(); GlownySuwak *s = glownySuwak(); if (obrotUciety || !s) return;
+  s->obrot(teraz, (ust.galkaOdwr ? -procent : procent) / EnkoderLogika::PROCENT);
 }
 void DisplayManager::galkaNacisk() { naciskBudzi = obudzGalka(); }
-void DisplayManager::galkaKrotko() { if (!naciskBudzi && ekranZGlosnoscia() && sp.stan().jestUtwor) wyslij(CommandType::TOGGLE_PLAY_PAUSE); }
+void DisplayManager::galkaKrotko() { if (!naciskBudzi && glownySuwak() && sp.stan().jestUtwor) wyslij(CommandType::TOGGLE_PLAY_PAUSE); }
 void DisplayManager::galkaRodzaj(int z) { ust.galkaZboczy = z; pl.zapiszUstawienia(ust); }
 
-void DisplayManager::suwakJasnosci(int x) {
-  int j = 10 + (x - SUWAK.x) * 90 / SUWAK.w; j = j < 10 ? 10 : j > 100 ? 100 : j;
+void DisplayManager::ustawJasnosc(int j) {
   if (j == ust.jasnosc) return;
-  ust.jasnosc = j; jasnoscZmieniona = true; podswietl(); maluj({20, 66, 440, 92});
+  ust.jasnosc = j; podswietl(); maluj({20, 66, 440, 92});
 }
+
 void DisplayManager::dotkniecie(int x, int y) {
   if (e != Ekran::ODTWARZANIE && e != Ekran::BLAD && e != Ekran::WIFI && e != Ekran::LOGOWANIE && e != Ekran::START && wObszarze(WSTECZ, x, y)) { idz(e == Ekran::UTWORY ? Ekran::ALBUMY : e == Ekran::USTAWIENIA ? Ekran::WIDOKI : blad != Blad::BRAK && !bladDrobny(blad) ? Ekran::BLAD : Ekran::ODTWARZANIE); return; }
   switch (e) {
@@ -435,9 +446,9 @@ void DisplayManager::dotkniecie(int x, int y) {
       break;
     }
     case Ekran::JASNOSC:
-      if (wObszarze({0, 104, 480, 76}, x, y)) { naSuwaku = true; suwakJasnosci(x); }
+      if (wObszarze({0, 104, 480, 76}, x, y)) { naSuwaku = true; sj.zDotyku(x, SUWAK.x, SUWAK.w); }
       else if (wObszarze(MIEJSCE, x, y)) { if (pl.wifi() == StanWifi::POLACZONE) { setupPogody = true; pl.setupOtworz(); idz(Ekran::LOGOWANIE); } }
-      else if (wObszarze(WYGAS, x, y)) { zgas = ignoruj = true; e = Ekran::ODTWARZANIE; podswietl(); }
+      else if (wObszarze(WYGAS, x, y)) { zgas = ignoruj = true; utnijObrot(); e = Ekran::ODTWARZANIE; podswietl(); }
       break;
     case Ekran::BLAD:
       if (wObszarze(guziki[0], x, y)) { if (blad == Blad::BRAK_WIFI) { pl.wifiKonfiguruj(); if (sp.blad() == Blad::BRAK_WIFI) wyslij(CommandType::RETRY); } else if (blad == Blad::TOKEN || blad == Blad::BRAK_TOKENA) { setupPogody = false; pl.setupOtworz(); idz(Ekran::LOGOWANIE); } else idz(Ekran::URZADZENIA); }

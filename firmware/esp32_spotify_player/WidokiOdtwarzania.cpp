@@ -124,8 +124,8 @@ static void miniPrzyciski(Plotno &p, int x, int y) {
 // ---------- TABELA EKRANOW ----------
 #define PRZYCISKOWY(U) rysuj<U>, odswiez<U>, dotyk<U>
 static const Widok WIDOKI[] = {
-  {0, "Okładka", miniOkladka, PRZYCISKOWY(U_OKLADKA), okladka<U_OKLADKA>, U_OKLADKA.ileCichych, rysujCichy<U_OKLADKA>, godzina<U_OKLADKA>, &U_OKLADKA.glosnosc, nullptr, nullptr},
-  {1, "Przyciski", miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, &U_PRZYCISKI.glosnosc, nullptr, nullptr},
+  {0, "Okładka", miniOkladka, PRZYCISKOWY(U_OKLADKA), okladka<U_OKLADKA>, U_OKLADKA.ileCichych, rysujCichy<U_OKLADKA>, godzina<U_OKLADKA>, &U_OKLADKA.glosnosc, nullptr, nullptr, nullptr},
+  {1, "Przyciski", miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, &U_PRZYCISKI.glosnosc, nullptr, nullptr, nullptr},
 };
 static const int ILE = sizeof WIDOKI / sizeof *WIDOKI;
 
@@ -133,8 +133,10 @@ static const int ILE = sizeof WIDOKI / sizeof *WIDOKI;
 int testWidoki = 0, testPamiec = 0; static void *pamiecTestu = nullptr;
 static void testStart() { pamiecTestu = malloc(2048); testPamiec += pamiecTestu != nullptr; }
 static void testKoniec() { testPamiec -= pamiecTestu != nullptr; free(pamiecTestu); pamiecTestu = nullptr; }
-#define ZMYSLONY(ID, T) {ID, T, miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, &U_PRZYCISKI.glosnosc, testStart, testKoniec}
-static const Widok ZMYSLONE[] = {ZMYSLONY(200, "TEST 1"), ZMYSLONY(201, "TEST 2"), ZMYSLONY(202, "TEST 3"), ZMYSLONY(203, "TEST 4"), ZMYSLONY(204, "TEST bardzo długi tytuł"), ZMYSLONY(205, "TEST 6"), ZMYSLONY(206, "TEST 7")};
+int testSuwak = 50, testZatwierdzen = 0;
+static struct TestSuwak : GlownySuwak { TestSuwak() : GlownySuwak(0, 60, 5, 500) {} int daj() const override { return testSuwak; } bool ustaw(int v) override { testSuwak = v; return true; } void zatwierdz() override { testZatwierdzen++; } } suwakTestowy;
+#define ZMYSLONY(ID, T, ...) {ID, T, miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, &U_PRZYCISKI.glosnosc, testStart, testKoniec, __VA_ARGS__}
+static const Widok ZMYSLONE[] = {ZMYSLONY(200, "TEST 1", nullptr), ZMYSLONY(201, "TEST 2", nullptr), ZMYSLONY(202, "TEST 3", nullptr), ZMYSLONY(203, "TEST 4", nullptr), ZMYSLONY(204, "TEST bardzo długi tytuł", nullptr), ZMYSLONY(205, "TEST 6", nullptr), ZMYSLONY(206, "TEST 7", &suwakTestowy)};
 int ileWidokow() { return ILE + testWidoki; }
 const Widok &widokNr(int i) { return i < ILE ? WIDOKI[i] : ZMYSLONE[i - ILE]; }
 #else

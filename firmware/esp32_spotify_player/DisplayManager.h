@@ -2,6 +2,7 @@
 // Nie zna plytki ani sieci, dlatego ten sam kod dziala w tescie na komputerze (narzedzia/podglad).
 #pragma once
 #include "AppConfig.h"
+#include "EnkoderLogika.h"
 #include "FakeSpotify.h"
 #include "Platforma.h"
 #include "Rysowanie.h"
@@ -51,7 +52,14 @@ private:
   void guzik(Plotno &p, Obszar o, const char *t, bool glowny);
   void dotkniecie(int x, int y);
   void dotOdtwarzanie(int x, int y);
-  void suwakJasnosci(int x); bool obudzGalka(); bool ekranZGlosnoscia() const;
+  struct SuwakJasnosci : GlownySuwak {
+    DisplayManager &d; explicit SuwakJasnosci(DisplayManager &d) : GlownySuwak(10, 100, 2, 1000), d(d) {}
+    int daj() const override { return d.ust.jasnosc; }
+    bool ustaw(int v) override { d.ustawJasnosc(v); return true; }
+    void zatwierdz() override { d.pl.zapiszUstawienia(d.ust); }      // dopiero po ostatnim ruchu, zeby nie zuzywac pamieci flash
+  };
+  void ustawJasnosc(int j); GlownySuwak *glownySuwak();     // nullptr: na tym ekranie galka i jej przycisk nic nie robia
+  bool obudzGalka(); void utnijObrot();
   int stronMenu() const; Obszar poleWidoku(int i) const; void wybierzWidok(const Widok &w); void sprawdzMenu();
   int stronUstawien() const; Obszar poleUstawienia(int i) const; void rysUstawienia(Plotno &p);
   void strzalki(Plotno &p, bool gora, bool dol, int od, int kon, int n);
@@ -67,12 +75,12 @@ private:
   bool spi = false;                                   // panel wylaczony
   uint32_t dotykOd = 0, jasnyOd = 0, ukladOd = 0;     // ostatni dotyk, od kiedy pelne kolory, od kiedy ten uklad spokojnego widoku
   bool uspiony = false;                               // zegar sam zgasil ekran: budzi dotyk albo muzyka. zgas: zgaszony recznie, budzi tylko dotyk
-  bool zgas = false, ignoruj = false, naSuwaku = false, jasnoscZmieniona = false, bylaGra = false, gotowe = false;
+  bool zgas = false, ignoruj = false, naSuwaku = false, bylaGra = false, gotowe = false;
   PlayerState pok{};
   uint32_t werOkl = 0, werAlb = 0, ciszaMin = 0, werPog = 0; bool setupPogody = false; char ostAlbum[24] = "";
   AlbumSummary alb[ILE_ALBUMOW]; int nAlb = 0;
   AlbumSummary wybrany{}; int strona = 0;
   Blad blad = Blad::BRAK; bool bladTest = false;      // bladTest: udawany, z napisem TEST
-  Obszar guziki[2]{}; SuwakGlosnosci sg{*this};
-  uint32_t wybudzen = 0, obrotOd = 0; bool galkaBudzi = false, naciskBudzi = false;      // Budzi: ten sam ruch, ktory obudzil ekran, nic wiecej nie robi
+  Obszar guziki[2]{}; SuwakGlosnosci sg{*this}; SuwakJasnosci sj{*this};
+  uint32_t wybudzen = 0, obrotOd = 0; bool obrotUciety = false, naciskBudzi = false;      // obrotUciety: ten sam ruch, ktory obudzil ekran albo trwal przy zmianie ekranu, nic wiecej nie robi
 };

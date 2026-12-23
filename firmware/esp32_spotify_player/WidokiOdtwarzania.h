@@ -3,6 +3,7 @@
 #pragma once
 #include <stdio.h>
 #include "Glosnosc.h"
+#include "GlownySuwak.h"
 #include "Platforma.h"
 #include "Rysowanie.h"
 #include "SpotifySource.h"
@@ -47,6 +48,7 @@ struct Widok {
   Obszar (*godzinaCicha)(const KontekstWidoku &k);                         // co odswiezyc przy zmianie minuty
   const PoleGlosnosci *glosnosc;                                           // nullptr: ekran bez glosnosci
   void (*start)(), (*koniec)();                                            // pamiec tylko dla wybranego ekranu; nullptr, gdy niepotrzebne
+  GlownySuwak *suwak;                                                      // glowny suwak tego ekranu: galka zmienia wtedy jego. nullptr albo brak wpisu: glosnosc
 };
 static const int MINI_W = 99, MINI_H = 66;
 static const int GORNE_X[4] = {246, 294, 342, 390}, GORNE_Y = 28;          // gorne ikony, pola dotyku 48 px
@@ -56,5 +58,6 @@ const Widok &widokNr(int i);                 // kolejnosc jak w menu
 int nrWidoku(uint8_t id);                    // nieznany numer: 0, czyli "Okładka"
 #if ZRODLO_TESTOWE || TEST_SERWER
 extern int testWidoki;                       // ile zmyslonych ekranow dolozyc
+extern int testSuwak, testZatwierdzen;       // glowny suwak zmyslonego ekranu 206
 extern int testPamiec;                       // ile zmyslonych ekranow trzyma teraz pamiec
 #endif

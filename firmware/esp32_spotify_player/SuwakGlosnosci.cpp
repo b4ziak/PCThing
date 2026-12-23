@@ -1,6 +1,6 @@
 #include "SuwakGlosnosci.h"
 
-static const int MINUS_X = 36, PLUS_X = 444, KOLO_R = 24, BAR_X = 88, BAR_W = 252, LICZBA_X = 390;
+static const int MINUS_X = 36, PLUS_X = 444, KOLO_R = 24, LICZBA_X = 390;
 static Obszar srodek(const PoleGlosnosci &g) { return {64, g.y - 18, 354, 36}; }      // tylko to zmienia sie przy przesuwaniu
 static Obszar rysunekIkony(const PoleGlosnosci &g) { return {g.ix - 16, g.iy - 16, 88, 32}; }
 
@@ -33,7 +33,6 @@ void SuwakGlosnosci::rysujNapis(Plotno &p) const {
 }
 void SuwakGlosnosci::pokazNapis(const char *t) { bool ten = napis == t; napis = t; pasek = false; napisOd = k.teraz; if (ten) return; k.pasekZajety = true; k.maluj(DOLNY); }
 void SuwakGlosnosci::zamknij(const PoleGlosnosci &g) { k.suwak = palec = przeciaga = false; k.maluj(g.rzad); }
-void SuwakGlosnosci::doMiejsca(int x) { k.glos.ustaw((x - BAR_X) * 100 / BAR_W); }
 
 bool SuwakGlosnosci::dotkniecie(const PoleGlosnosci &g, int x, int y) {
   if (!k.suwak) {
@@ -45,16 +44,16 @@ bool SuwakGlosnosci::dotkniecie(const PoleGlosnosci &g, int x, int y) {
   palec = true; dotykOd = k.teraz;
   if (x < MINUS_X + KOLO_R + 8) k.glos.zmien(-1);
   else if (x > PLUS_X - KOLO_R - 4) k.glos.zmien(1);
-  else if (x < BAR_X + BAR_W + 16) { przeciaga = true; doMiejsca(x); }
+  else if (x < BAR_X + BAR_W + 16) { przeciaga = true; zDotyku(x, BAR_X, BAR_W); }
   return true;
 }
-void SuwakGlosnosci::zGalki(const PoleGlosnosci *g, int procent) {
-  if (!k.glos.zmienO(procent)) {
+void SuwakGlosnosci::poObrocie(bool ok) {
+  if (!ok) {
     if (k.glos.stan() == Glosnosc::Stan::PRZERWA || (galkaNapis && k.teraz - galkaNapisOd < NAPIS_GALKI_CO_MS)) return;
     galkaNapis = true; galkaNapisOd = k.teraz; pokazNapis(k.glos.powod()); return;
   }
   galkaNapis = false;
-  if (g) { dotykOd = k.teraz; if (!k.suwak) { k.suwak = true; k.maluj(g->rzad); } return; }
+  if (pole) { dotykOd = k.teraz; if (!k.suwak) { k.suwak = true; k.maluj(pole->rzad); } return; }
   napis = nullptr; pasek = k.pasekZajety = true; napisOd = k.teraz; k.maluj(DOLNY);
 }
 void SuwakGlosnosci::tick(const PoleGlosnosci *g) {

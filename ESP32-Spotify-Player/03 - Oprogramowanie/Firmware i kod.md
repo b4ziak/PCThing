@@ -44,6 +44,7 @@ firmware/esp32_spotify_player/
 ├── Platforma.h                 ← to, czego ekrany potrzebują od płytki; pozwala testować je na komputerze (narzedzia/podglad)
 ├── WidokiOdtwarzania.h / .cpp  ← ekrany odtwarzania do wyboru w menu, tabela `WIDOKI`
 ├── Glosnosc.h / .cpp           ← wspólne zmienianie głośności dla suwaka i enkodera: poziom, kroki, kiedy wysłać
+├── GlownySuwak.h               ← wspólny suwak dla palca i gałki: zakres, krok, zmiana, zapis po ostatnim ruchu
 ├── SuwakGlosnosci.h / .cpp     ← ikona głośnika i suwak na ekranie odtwarzania
 ├── Enkoder.h / .cpp            ← gałka EC11 na pinach 32, 33 i 27, zbocza liczy sprzętowy licznik (PCNT)
 ├── EnkoderLogika.h             ← ząbki, kierunek, szybkość i drgania styków, bez pinów, więc testuje się na komputerze
@@ -135,7 +136,10 @@ Cały ekran to jeden wpis w tabeli `WIDOKI` na końcu `WidokiOdtwarzania.cpp`. M
 | `okladka` | gdzie stoi okładka 200 × 200, albo `nullptr` |
 | `ileCichych`, `rysujCichy`, `godzinaCicha` | układy spokojnego widoku; każdy element w każdym układzie gdzie indziej |
 | `glosnosc` | gdzie stoi ikona głośnika i które miejsce zasłania suwak, albo `nullptr` |
+| `suwak` | główny suwak ekranu (`GlownySuwak`), albo `nullptr` |
 | `start`, `koniec` | branie i oddawanie pamięci, tylko gdy ekran jej potrzebuje; inaczej `nullptr` |
+
+**Gdy głównym elementem ekranu jest suwak, podaj go w polu `suwak`: gałka sama zmienia wtedy jego, a bez tego głośność.** Suwak to klasa pochodna `GlownySuwak`: zakres, krok na ząbek, `daj`, `ustaw` i `zatwierdz` (np. zapis po ostatnim ruchu). Otwarty suwak głośności ma pierwszeństwo. Ekrany spoza tej tabeli podają swój suwak w `DisplayManager::glownySuwak()`, jak „Jasność”.
 
 3. Jeśli ekran ma tylko inny układ pięciu przycisków, wystarczy nowa stała `Uklad` i gotowe funkcje, tak jak robi to „Przyciski”.
 4. Sprawdź obrazy z `narzedzia/podglad/podglad.sh`, potem wgraj wersję `serwer` i na końcu zwykłą.
