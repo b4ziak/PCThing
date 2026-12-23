@@ -34,6 +34,7 @@ static const uint32_t ZGAS_PO_MS = 30 * 60 * 1000;     // tyle nieprzerwanego ze
 static const uint32_t SPOKOJ_PO_MS = 2 * 60 * 1000;    // tyle odtwarzania bez dotyku, potem stale elementy ekranu szarzeja
 static const uint32_t CICHY_PO_MS = 5 * 60 * 1000;     // tyle odtwarzania bez dotyku, potem znikaja przyciski
 static const uint32_t CICHY_RUCH_MS = 5 * 60 * 1000;   // najrzadziej co tyle spokojny widok zmienia uklad (poza tym przy kazdym utworze)
+static const uint32_t MENU_PO_MS = 2 * 60 * 1000;      // tyle zostawione menu ekranow czeka, potem wraca odtwarzanie
 static const int JASNOSC_ZEGARA = 20;                  // procent, nigdy wyzej niz ustawiona jasnosc
 static const uint32_t PREV_OD_POCZATKU_MS = 3000;
 static const uint32_t WIFI_LACZENIE_MS = 20000;        // tyle trwa proba polaczenia, zanim pokaze sie blad

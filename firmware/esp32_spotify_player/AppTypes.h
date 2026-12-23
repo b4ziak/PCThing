@@ -45,7 +45,7 @@ struct SpotifyCommand { CommandType typ; int wartosc; char id[44]; char id2[24];
 
 struct Pogoda { uint8_t kod; int8_t temp; uint8_t chmury, wiatr; };     // kod pogody WMO, stopnie C, zachmurzenie %, wiatr km/h
 struct Miejsce { char nazwa[40]; float szer, dl; };                    // dla pogody oraz wschodu i zachodu slonca
-struct Ustawienia { uint8_t jasnosc; uint8_t widok; };        // jasnosc 10..100, widok 0: okladka, 1: przyciski
+struct Ustawienia { uint8_t jasnosc; uint8_t widok; };        // jasnosc 10..100, widok: numer id z tabeli WIDOKI
 static const int ILE_ALBUMOW = 6;
 
 inline void kopiuj(char *cel, size_t n, const char *z) { strncpy(cel, z ? z : "", n - 1); cel[n - 1] = 0; }

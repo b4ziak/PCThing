@@ -60,4 +60,5 @@ Powrót do: [[00 - Index]]
 - Log pokazuje teraz liczbę dotknięć, żeby sprawdzić, czy panel nie zgłasza ich sam z siebie. Przez pierwsze 45 minut: 0.
 - Zegar zostawiał na panelu blady, znikający ślad. Zmiany: cyfry co minutę w innym miejscu i szare, panel naprawdę wyłączany przy zgaszonym ekranie, po 5 minutach odtwarzania bez dotyku widok bez przycisków, który zmienia układ ([[Ekrany i interfejs]]). Testy: 109 z 109 na komputerze, 49 z 49 na płytce. Czy ślad zniknął, trzeba ocenić na żywo.
 - Naprawiono pionowy grzebień na ciemnych częściach okładki ([[Problemy i rozwiązania]]).
+- Ikona zmiany widoku otwiera menu „Wybierz ekran” z kafelkami, a oba dotychczasowe ekrany są wpisami w jednej tabeli, więc łatwo dodać kolejne ([[Ekrany i interfejs]], [[Firmware i kod]]). Oba ekrany wyglądają tak samo jak wcześniej, oprócz tej ikony. Testy: 132 z 132 i 88 z 88 na komputerze, 60 z 61 na płytce. To jedno sprawdzenie za wcześnie szukało ciszy po `429`; poprawiony jest test, nie program. Najmniej wolnej pamięci: 21,8 KB (wcześniej 21,9 KB), największy blok bez zmian.
 - Wygląd efektów sprawdzono tylko na podglądach z komputera; na ekranie trzeba je jeszcze obejrzeć.

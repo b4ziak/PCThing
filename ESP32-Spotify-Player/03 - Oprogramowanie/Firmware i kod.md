@@ -42,6 +42,7 @@ firmware/esp32_spotify_player/
 ├── Rysowanie.h / .cpp          ← paski obrazu, tekst, ikony; Zasoby.h i Ikony.h tworzy narzedzia/generuj_zasoby.py
 ├── EkranZegara.h / .cpp        ← zegar z przyciemnionym krajobrazem (ScenaZegara.h)
 ├── Platforma.h                 ← to, czego ekrany potrzebują od płytki; pozwala testować je na komputerze (narzedzia/podglad)
+├── WidokiOdtwarzania.h / .cpp  ← ekrany odtwarzania do wyboru w menu, tabela `WIDOKI`
 ├── DisplayManager.h / .cpp     ← wszystkie ekrany i przejścia między nimi, inteligentne Previous (Core 1)
 └── InputManager.h / .cpp       ← filtrowanie dotyku i kalibracja; w v2: łatwe dopięcie fizycznych przycisków i enkodera EC11 na tych samych `SpotifyCommand`
 ```
@@ -92,6 +93,29 @@ enum class CommandType : uint8_t {
 
 „Następny” i „poprzedni” nigdy nie są ponawiane, żeby nie przeskoczyć dwóch utworów.
 
+### Jak dodać ekran odtwarzania
+
+Cały ekran to jeden wpis w tabeli `WIDOKI` na końcu `WidokiOdtwarzania.cpp`. Menu, zapis wyboru i spokojny widok działają wtedy same.
+
+1. Wybierz nowy numer `id` (0 i 1 są zajęte, 200–206 służą testom). Numer jest zapisywany w pamięci płytki, więc nigdy go nie zmieniaj ani nie używaj drugi raz.
+2. Napisz funkcje i wpisz je do tabeli:
+
+| Pole | Co robi |
+|---|---|
+| `tytul` | krótki tytuł do menu, do ok. 10 znaków |
+| `miniatura` | mały rysunek 99 × 66 px do menu |
+| `rysuj` | cały ekran razem z tłem; górne ikony i godzinę dorysowuje program |
+| `odswiez` | wywoływane bez przerwy; ma przerysować tylko to, co się zmieniło, przez `k.maluj()` |
+| `dotyk` | dotknięcia poza górnymi ikonami |
+| `okladka` | gdzie stoi okładka 200 × 200, albo `nullptr` |
+| `ileCichych`, `rysujCichy`, `godzinaCicha` | układy spokojnego widoku; każdy element w każdym układzie gdzie indziej |
+| `start`, `koniec` | branie i oddawanie pamięci, tylko gdy ekran jej potrzebuje; inaczej `nullptr` |
+
+3. Jeśli ekran ma tylko inny układ pięciu przycisków, wystarczy nowa stała `Uklad` i gotowe funkcje, tak jak robi to „Przyciski”.
+4. Sprawdź obrazy z `narzedzia/podglad/podglad.sh`, potem wgraj wersję `serwer` i na końcu zwykłą.
+
+Reszta programu nie sprawdza, który ekran jest wybrany. Nieznany numer w pamięci oznacza „Okładkę”. Numery 0 i 1 są takie same jak w zapisie sprzed menu, więc stary wybór pasuje bez przeliczania.
+
 ### Pogoda w zegarze
 
 - `SpotifyWorker` pobiera ją tym samym jedynym połączeniem co Spotify i tylko wtedy, gdy nic innego nie czeka. Ma własny limit (4 na minutę), a `429` z Open-Meteo nie zatrzymuje Spotify.
@@ -107,7 +131,7 @@ enum class CommandType : uint8_t {
 | Burza | 44 ms |
 | Ulewa | 50 ms |
 
-Przy zmianie pogody cały ekran rysuje się raz, ok. 0,3 s. Przy zmianie minuty od razu rysuje się tylko pas z godziną (ok. 0,13 s), reszta po kawałku. Pamięć na zegarze z pogodą: wolne 40–42 KB, najmniej 31 KB, największy blok 32–37 KB.
+Przy zmianie pogody i co minutę cały ekran rysuje się raz z góry na dół, po kawałku, razem ok. 0,3 s. Pamięć na zegarze z pogodą: wolne 40–42 KB, najmniej 31 KB, największy blok 32–37 KB.
 
 ### Strona konfiguracji (token i miejsce pogody)
 
@@ -156,6 +180,8 @@ stateDiagram-v2
     Odtwarzanie --> Urzadzenia: Ikona urządzeń
     Urzadzenia --> Odtwarzanie: Wybór urządzenia
     Odtwarzanie --> Jasnosc: Ikona jasności
+    Odtwarzanie --> MenuEkranow: Ikona kafelków
+    MenuEkranow --> Odtwarzanie: Wybór, wstecz lub 2 min
 
     Odtwarzanie --> Zegar: 2 min bez muzyki i dotykania
     Zegar --> Odtwarzanie: Dotknięcie lub start muzyki

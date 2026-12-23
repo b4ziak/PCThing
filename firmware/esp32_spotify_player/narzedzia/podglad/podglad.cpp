@@ -39,6 +39,8 @@ static void zapisz(const char *n) {
 static void czekaj(uint32_t t) { for (uint32_t k = pl.ms + t; pl.ms < k;) { pl.ms += 20; ui->tick(pl.ms); } }
 static void tap(int x, int y) { ui->gest(Gest::DOTKNIECIE, x, y); czekaj(60); ui->gest(Gest::PUSZCZENIE, x, y); czekaj(40); }
 static void ok(bool w, const char *n) { razem++; if (!w) zle++; printf("%s %s\n", w ? "OK  " : "ZLE ", n); }
+static void wybierz(int i) { tap(390, 28); tap(i % 2 ? 300 : 60, 90 + i / 2 * 80); }      // kafelek nr i, gdy jest jedna strona
+static void przelacz() { wybierz(pl.ust.widok ? 0 : 1); }
 #define E(x) (ui->aktualny() == Ekran::x)
 
 int main(int, char **v) {
@@ -55,11 +57,11 @@ int main(int, char **v) {
   bool l = sp.stan().polubiony; tap(52, 252); ok(sp.stan().polubiony != l, "polubienie");
   tap(428, 252); ok(sp.stan().powtarzanie == Powtarzanie::ALBUM, "petla album"); zapisz("03_petla_album");
   tap(428, 252); ok(sp.stan().powtarzanie == Powtarzanie::UTWOR, "petla utwor"); tap(240, 252); ok(!sp.stan().gra, "pauza"); zapisz("04_petla_utwor_pauza");
-  tap(390, 28); ok(pl.ust.widok == 1, "widok zapamietany"); czekaj(300); zapisz("05_przyciski"); tap(330, 238); ok(sp.stan().powtarzanie == Powtarzanie::WYLACZONE, "petla wylaczona (widok 2)");
+  przelacz(); ok(pl.ust.widok == 1, "widok zapamietany"); czekaj(300); zapisz("05_przyciski"); tap(330, 238); ok(sp.stan().powtarzanie == Powtarzanie::WYLACZONE, "petla wylaczona (widok 2)");
   tap(240, 134); ok(sp.stan().gra, "graj (widok 2)"); zapisz("06_przyciski_gra");
   // czesciowe odswiezanie musi dac ten sam obraz co pelne
   czekaj(700); { std::string a((char *)ek.getBuffer(), 480 * 320 * 2); u.odswiez(); ok(!memcmp(a.data(), ek.getBuffer(), a.size()), "czesciowe = pelne odswiezenie"); }
-  tap(390, 28); tap(246, 28); ok(E(ALBUMY) && u.ileAlbumow() == 6, "6 albumow"); zapisz("07_albumy");
+  przelacz(); tap(246, 28); ok(E(ALBUMY) && u.ileAlbumow() == 6, "6 albumow"); zapisz("07_albumy");
   tap(350, 90); ok(E(UTWORY), "otwarty album"); czekaj(600); tap(28, 24); ok(E(ALBUMY), "wstecz do albumow");
   tap(100, 170); zapisz("08_wczytywanie"); czekaj(600); zapisz("09_utwory"); tap(448, 220); tap(448, 220); tap(448, 220); zapisz("10_utwory_koniec");
   int za = pl.zapisyAlb; tap(100, 115); ok(E(ODTWARZANIE) && !strcmp(sp.stan().utworId, "t2_11"), "utwor z listy gra"); czekaj(100);
@@ -87,7 +89,7 @@ int main(int, char **v) {
   sp.testBlad(Blad::BRAK_WIFI); czekaj(60); tap(130, 236); ok(E(WIFI), "Zmien siec"); zapisz("26_wifi"); tap(240, 280); czekaj(1500); ok(E(ODTWARZANIE), "anulowanie portalu");
   pl.w = StanWifi::BRAK; czekaj(60); ok(E(BLAD), "prawdziwy brak sieci"); zapisz("26b_prawdziwy_brak_wifi"); pl.w = StanWifi::POLACZONE; czekaj(60); ok(E(ODTWARZANIE), "siec wrocila");
   u.testAkcja(8); pl.w = StanWifi::BRAK; czekaj(60); ok(E(ZEGAR), "brak sieci nie zamyka zegara"); tap(1, 1); ok(E(BLAD), "blad po wybudzeniu"); pl.w = StanWifi::POLACZONE; sp.testGraj(true); czekaj(60);
-  sp.testPodcast(); czekaj(60); zapisz("27_podcast"); tap(334, 252); ok(!strcmp(sp.stan().utworId, "pod0"), "podcast: nastepny zablokowany"); tap(390, 28); zapisz("28_podcast_przyciski"); tap(390, 28);
+  sp.testPodcast(); czekaj(60); zapisz("27_podcast"); tap(334, 252); ok(!strcmp(sp.stan().utworId, "pod0"), "podcast: nastepny zablokowany"); przelacz(); zapisz("28_podcast_przyciski"); przelacz();
   u.testEkran(); zapisz("29_test"); tap(28, 24); sp.testGraj(false);
   const uint32_t DZIEN = 1797897600; int godz[] = {3, 7, 12, 15}; for (int h : godz) { pl.baza = DZIEN + h * 3600 - pl.ms / 1000 - 1; u.testAkcja(8); char n[32]; snprintf(n, sizeof n, "30_zegar_%02d", h); zapisz(n); tap(1, 1); }
   pl.baza = 0; u.testAkcja(8); zapisz("31_zegar_bez_czasu");
@@ -95,13 +97,13 @@ int main(int, char **v) {
   // odtwarzanie bez dotyku szarzeje po 2 minutach
   pl.baza = 1797975000; sp.testBlad(Blad::BRAK); sp.testGraj(true); czekaj(60); if (!E(ODTWARZANIE)) tap(1, 1);
   for (int w = 0; w < 2; w++) {
-    tap(390, 28); tap(334, 252); if (pl.ust.widok) tap(380, 134); tap(100, 280); { int k = 0; while (sp.stan().dlugoscMs - sp.stan().postepMs < 135000 && k++ < 8) tap(pl.ust.widok ? 380 : 334, pl.ust.widok ? 134 : 252); } std::string o0((char *)ek.getBuffer(), 480 * 320 * 2);
+    przelacz(); tap(334, 252); if (pl.ust.widok) tap(380, 134); tap(100, 280); { int k = 0; while (sp.stan().dlugoscMs - sp.stan().postepMs < 135000 && k++ < 8) tap(pl.ust.widok ? 380 : 334, pl.ust.widok ? 134 : 252); } std::string o0((char *)ek.getBuffer(), 480 * 320 * 2);
     czekaj(118000); ok(!u.spokojny(), "przed 2 min pelne kolory"); std::string przed((char *)ek.getBuffer(), 480 * 320 * 2); czekaj(3000); ok(u.spokojny() && E(ODTWARZANIE), "po 2 min spokojne"); zapisz(pl.ust.widok ? "34_spokojny_przyciski" : "33_spokojny_okladka");
     { uint32_t js = 0, jp = 0; uint16_t *n = (uint16_t *)ek.getBuffer(), *q = (uint16_t *)przed.data(); auto j = [](uint16_t v) { v = v >> 8 | v << 8; return (v >> 11) * 2 + (v >> 5 & 63) + (v & 31) * 2; }; int ma = 0, mb = 0; bool okl = true; for (int i = 0; i < 480 * 320; i++) { int x = i % 480, y = i / 480; if (!pl.ust.widok && x >= 16 && x < 216 && y >= 16 && y < 216) { okl = okl && n[i] == q[i]; continue; } int a = j(n[i]), b = j(q[i]); js += a; jp += b; if (a > ma) ma = a; if (b > mb) mb = b; } ok(ma < mb * 7 / 10 && js < jp && okl, "  najjasniejsze miejsce ciemniejsze o ponad 30%, okladka bez zmian"); }
     std::string a((char *)ek.getBuffer(), 480 * 320 * 2); tap(100, 280); ok(!u.spokojny(), "  dotyk przywraca kolory"); }
   // spokojny widok po 5 minutach
   for (int w = 0; w < 2; w++) {
-    u.testAkcja(6); czekaj(100); if (pl.ust.widok != w) tap(390, 28); if (!sp.stan().gra) tap(w ? 240 : 240, w ? 134 : 252); tap(100, 290); czekaj(295000); ok(u.cichyUklad() < 0 && u.spokojny(), "przed 5 min przyciski sa"); std::string o0((char *)ek.getBuffer(), 480 * 320 * 2);
+    u.testAkcja(6); czekaj(100); if (pl.ust.widok != w) przelacz(); if (!sp.stan().gra) tap(w ? 240 : 240, w ? 134 : 252); tap(100, 290); czekaj(295000); ok(u.cichyUklad() < 0 && u.spokojny(), "przed 5 min przyciski sa"); std::string o0((char *)ek.getBuffer(), 480 * 320 * 2);
     czekaj(6000); ok(u.cichyUklad() == 0, "po 5 min spokojny widok"); int ile = w ? 4 : 2; std::string ob[4]; bool pelne = true, ruch = true;
     for (int k = 0; k < ile; k++) { char n[40]; snprintf(n, sizeof n, "%d_cichy_%s_%d", 35 + w, w ? "przyciski" : "okladka", k); zapisz(n); czekaj(700); std::string a((char *)ek.getBuffer(), 480 * 320 * 2); u.odswiez(); pelne = pelne && !memcmp(a.data(), ek.getBuffer(), a.size()); ob[k].assign((char *)ek.getBuffer(), a.size()); ruch = ruch && u.cichyUklad() == k; czekaj(300000 - 700); }
     ok(ruch && u.cichyUklad() == 0, "  uklad zmienia sie co 5 min i wraca do pierwszego"); ok(pelne, "  czesciowe = pelne odswiezenie");
@@ -109,11 +111,20 @@ int main(int, char **v) {
     printf("   jasnych pikseli wspolnych dla wszystkich ukladow: %d\n", wspolne); ok(wspolne < 60, "  nic jasnego nie stoi w miejscu");
     bool g = sp.stan().gra; char id[32]; snprintf(id, sizeof id, "%s", sp.stan().utworId); tap(240, w ? 134 : 252); ok(u.cichyUklad() < 0 && !u.spokojny() && sp.stan().gra == g && !strcmp(id, sp.stan().utworId), "  dotyk tylko przywraca pelny ekran"); tap(240, w ? 134 : 252); ok(sp.stan().gra != g, "  drugi dotyk dziala"); tap(240, w ? 134 : 252);
   }
-  if (pl.ust.widok) tap(390, 28);
+  if (pl.ust.widok) przelacz();
   sp.testBlad(Blad::BRAK); tap(100, 290); czekaj(301000); ok(u.cichyUklad() == 0, "spokojny widok"); sp.gotowa = false; czekaj(301000); ok(u.cichyUklad() == 0, "bez okladki w pamieci uklad zostaje"); SpotifyCommand kn{}; kn.typ = CommandType::NEXT_TRACK; sp.gotowa = true; czekaj(100); ok(u.cichyUklad() == 1, "  a gdy jest, zmienia sie");
   tap(1, 290); u.testAkcja(0); sp.testBlad(Blad::BRAK); { FakeSpotify *f = &sp; (void)f; } for (int i = 0; i < 9 && sp.stan().podcast; i++) { tap(246, 28); tap(350, 90); czekaj(600); tap(100, 115); czekaj(100); }
   ok(!sp.stan().podcast && sp.stan().gra, "zwykly utwor gra"); { uint32_t k = 0; while (u.cichyUklad() < 0 && k++ < 40) czekaj(10000); int a = u.cichyUklad(); sp.send(kn); czekaj(100); ok(a >= 0 && u.cichyUklad() >= 0 && u.cichyUklad() != a, "nowy utwor zmienia uklad, przyciski nie wracaja"); }
   sp.testBlad(Blad::TOKEN); czekaj(60); ok(E(BLAD) && u.cichyUklad() < 0, "blad przerywa spokojny widok"); sp.testBlad(Blad::BRAK); czekaj(60);
+  // menu ekranow
+  { sp.testBlad(Blad::BRAK); sp.testGraj(true); czekaj(60); if (!E(ODTWARZANIE)) tap(1, 1); if (pl.ust.widok) przelacz(); int z = pl.zapisyUst; tap(390, 28); ok(E(WIDOKI), "ikona otwiera menu"); zapisz("40_menu"); { std::string a((char *)ek.getBuffer(), 480 * 320 * 2); czekaj(5000); ok(!memcmp(a.data(), ek.getBuffer(), a.size()), "  menu stoi spokojnie"); }
+    tap(28, 24); ok(E(ODTWARZANIE) && u.idWidoku() == 0 && pl.zapisyUst == z, "  wstecz nic nie zmienia"); tap(390, 28); tap(240, 300); tap(60, 250); ok(E(WIDOKI), "  puste miejsce nic nie robi"); bool g = sp.stan().gra; tap(300, 90); ok(E(ODTWARZANIE) && u.idWidoku() == 1 && pl.ust.widok == 1 && pl.zapisyUst == z + 1 && sp.stan().gra == g, "  kafelek wybiera i zapisuje"); tap(390, 28); zapisz("41_menu_przyciski"); tap(60, 90); ok(u.idWidoku() == 0 && pl.ust.widok == 0, "  z powrotem");
+    tap(390, 28); czekaj(119000); ok(E(WIDOKI), "przed 2 min menu zostaje"); czekaj(2000); ok(E(ODTWARZANIE) && u.idWidoku() == 0, "  po 2 min samo wraca");
+    tap(390, 28); czekaj(90000); sp.testGraj(false); czekaj(31000); ok(E(ODTWARZANIE), "  muzyka stanela w trakcie: tez wraca"); czekaj(87000); ok(E(ODTWARZANIE), "  zegar liczy od konca muzyki"); czekaj(4000); ok(E(ZEGAR), "  i przychodzi po 2 min"); tap(1, 1); tap(390, 28); czekaj(121000); ok(E(ZEGAR), "gdy nic nie gra, z menu wchodzi zegar"); tap(300, 90); ok(E(ODTWARZANIE) && u.idWidoku() == 0, "  a po dotknieciu odtwarzanie, nie menu");
+    sp.testGraj(true); czekaj(60); tap(390, 28); sp.testBlad(Blad::TOKEN); czekaj(60); ok(E(BLAD), "blad zamyka menu"); sp.testBlad(Blad::BRAK); czekaj(60);
+    testWidoki = 1; tap(390, 28); zapisz("42_menu_trzy"); tap(60, 170); ok(u.idWidoku() == 200 && pl.ust.widok == 200 && testPamiec == 1, "trzeci ekran dziala i ma pamiec"); tap(100, 290); czekaj(301000); ok(u.cichyUklad() == 0, "  ma spokojny widok"); tap(1, 290); wybierz(1); ok(u.idWidoku() == 1 && testPamiec == 0, "  po zmianie oddaje pamiec");
+    testWidoki = 7; tap(390, 28); zapisz("43_menu_strona1"); tap(448, 100); ok(E(WIDOKI), "strzalka w gore na 1. stronie nic nie robi"); tap(448, 220); zapisz("44_menu_strona2"); tap(448, 220); tap(300, 250); ok(E(WIDOKI), "  pusty kafelek i koniec listy nic nie robia"); tap(300, 90); ok(u.idWidoku() == 205 && testPamiec == 1, "  wybor z 2. strony"); tap(390, 28); zapisz("45_menu_od_wybranego"); tap(60, 90); ok(u.idWidoku() == 204 && testPamiec == 1, "menu otwiera sie na stronie wybranego"); tap(390, 28); tap(448, 100); tap(60, 90); ok(u.idWidoku() == 0 && testPamiec == 0, "  i mozna wrocic na 1. strone"); testWidoki = 0; }
+  { struct { uint8_t zap; int jest; } M[] = {{0, 0}, {1, 1}, {77, 0}, {200, 0}, {255, 0}}; bool w = true; for (auto &m : M) { int z = pl.zapisyUst; DisplayManager n(ek, sp, pl); n.start(pl.ms, {80, m.zap}, nullptr, 0); w = w && n.idWidoku() == m.jest && pl.zapisyUst == z; } ok(w, "zapis starszej wersji 0 i 1 pasuje, nieznany numer: Okladka"); u.odswiez(); }
   // zegar co minute w innym miejscu
   { extern void gdzieNapisy(int &, int &, int &, int &); sp.testGraj(false); u.testAkcja(8); int px = -999, py = 0, zle0 = 0, mx = 999, Mx = 0, my = 999, My = 0, blisko = 0; static int hx[400], hy[400]; for (int i = 0; i < 400; i++) { if (u.zgaszony()) { tap(1, 1); u.testAkcja(8); } int a, b, c, d; gdzieNapisy(a, b, c, d); if (a < 0 || b < 0 || c > 480 || d > 320) zle0++; if (px > -999 && abs(a - px) < 15 && abs(b - py) < 15) blisko++; for (int k = 1; k <= 5 && k <= i; k++) if (abs(a - hx[i - k]) < 12 && abs(b - hy[i - k]) < 12) blisko++; hx[i] = px = a; hy[i] = py = b; if (a < mx) mx = a; if (a > Mx) Mx = a; if (b < my) my = b; if (b > My) My = b; czekaj(60000); }
     printf("   lewy gorny rog napisow: x %d-%d, y %d-%d\n", mx, Mx, my, My); ok(!zle0, "napisy nigdy nie wychodza za ekran"); ok(!blisko, "kazde miejsce rozne od 5 poprzednich"); ok(Mx - mx > 60 && My - my > 150, "wykorzystane cale wolne miejsce"); tap(1, 1); }

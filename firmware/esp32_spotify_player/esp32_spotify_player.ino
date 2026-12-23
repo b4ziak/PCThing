@@ -134,6 +134,8 @@ static void testTick(uint32_t t) {
 #if TEST_SERWER
     else if (sscanf(w, "o %d %d", &x, &y) == 2) { ekrany.czasDoZegara = x; ekrany.czasDoZgaszenia = y; }
     else if (sscanf(w, "u %d %d %d", &x, &y, &z) == 3) { ekrany.czasDoSpokoju = x; ekrany.czasDoCichego = y; ekrany.czasRuchu = z; }
+    else if (sscanf(w, "e %d %d", &x, &y) == 2) { testWidoki = x; ekrany.czasMenu = y; }
+    else if (sscanf(w, "w %d", &x) == 1) { Ustawienia u{80, 0}; pamiec.wczytaj(u); u.widok = x; pamiec.zapisz(u); }      // jak zapis starszej albo nowszej wersji; dziala po restarcie
     else if (w[0] == 'n') { plytka.ciemno = !plytka.ciemno; ekrany.odswiez(); }
 #endif
     else if (w[0] == 'i') Serial.printf("IP;%s\n", WiFi.localIP().toString().c_str());
@@ -153,7 +155,7 @@ static void testTick(uint32_t t) {
 #endif
     delay(1);      // PWM przelacza sie z koncem okresu
     const PlayerState &s = muzyka.stan();
-    Serial.printf("TEST;%s;ekran=%d;zgaszony=%d;pwm=%lu;utwor=%s;gra=%d;petla=%d;serce=%d;blad=%d;spi=%d;spokoj=%d;uklad=%d;wolne=%u;kod=%s\n", w, (int)ekrany.aktualny(), ekrany.zgaszony(), (unsigned long)ledcRead(PIN_BL), s.utworId, s.gra, (int)s.powtarzanie, s.polubiony, (int)muzyka.blad(), lcd.uspiony(), ekrany.spokojny(), ekrany.cichyUklad(), heap_caps_get_free_size(MALLOC_CAP_8BIT), siec.setupKod());      // kod strony widac tylko w wersji testowej
+    Serial.printf("TEST;%s;ekran=%d;zgaszony=%d;pwm=%lu;utwor=%s;gra=%d;petla=%d;serce=%d;blad=%d;spi=%d;spokoj=%d;uklad=%d;widok=%d;wolne=%u;blok=%u;kod=%s\n", w, (int)ekrany.aktualny(), ekrany.zgaszony(), (unsigned long)ledcRead(PIN_BL), s.utworId, s.gra, (int)s.powtarzanie, s.polubiony, (int)muzyka.blad(), lcd.uspiony(), ekrany.spokojny(), ekrany.cichyUklad(), ekrany.idWidoku(), heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), siec.setupKod());      // kod strony widac tylko w wersji testowej
   }
 }
 #endif

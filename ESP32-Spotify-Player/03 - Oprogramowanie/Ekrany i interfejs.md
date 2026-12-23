@@ -36,9 +36,17 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 
 ### Wspólne dla ekranów 1 i 2
 - Pasek postępu na dole: czas, który minął, po lewej, długość utworu po prawej. Tylko pokazuje, nie przewija.
-- Cztery ikony na górze: albumy, urządzenia, jasność, zmiana widoku. Ostatni widok jest pamiętany.
+- Cztery ikony na górze: albumy, urządzenia, jasność, menu ekranów. Wybrany ekran jest pamiętany.
 - Zapętlanie ma trzy stany: wyłączone (szare), album lub playlista (zielone z kropką), jeden utwór (zielone z „1”). Dotknięcie przełącza po kolei.
 - Podcast: tytuł, okładka i play/pauza. Przyciski, na które Spotify nie pozwala, są szare.
+
+### Menu „Wybierz ekran”
+- Otwiera je ikona z czterema kafelkami na górze ekranu odtwarzania (zmiana z 23.12; wcześniej ikona od razu przełączała widok).
+- Kafelki 2 × 3, każdy z małym rysunkiem układu i krótkim tytułem: „Okładka” i „Przyciski”. Wybrany jest zielony.
+- Dotknięcie kafelka od razu zmienia ekran, zapisuje wybór i wraca do odtwarzania. Strzałka wstecz nic nie zmienia.
+- Powyżej 6 ekranów pojawiają się strzałki, jak na liście utworów.
+- Zostawione na 2 minuty samo wraca do odtwarzania (`MENU_PO_MS`), żeby nie zostawić śladu. Gdy nic nie gra, wchodzi zegar.
+- Dodawanie kolejnych ekranów: [[Firmware i kod#Jak dodać ekran odtwarzania]].
 
 ### Długie odtwarzanie bez dotyku
 Żeby na panelu nie zostawał ślad po przyciskach (zmiana z 23.12):
