@@ -1,0 +1,63 @@
+---
+title: Dziennik prac
+created: 2026-12-21
+updated: 2026-12-23
+tags:
+  - esp32
+  - spotify-player
+  - dziennik
+---
+
+# Dziennik prac
+
+Powrót do: [[00 - Index]]
+
+## 2026-12-21
+
+- Zainicjalizowano strukturę notatek pod Obsidian w folderze `ESP32-Spotify-Player`.
+- Utworzono główną notatkę nawigacyjną [[00 - Index]] z mapą planowanych działów projektu.
+- Przeprowadzono dogłębną analizę **Spotify Web API (Personal Tier, 2026)** pod kątem ESP32 i zapisano ją w 4 powiązanych notatkach:
+  - [[Spotify API i autoryzacja]] — zasady Personal Tier (Premium, maks. 5 użytkowników, 6-mies. `refresh_token`, blokada `localhost` i prywatnych IP w Redirect URI), architektura Spotify Connect (brak surowego audio w Web API) oraz przepływ OAuth dla ESP32.
+  - [[Endpointy Spotify - Sterowanie odtwarzaniem]] — specyfikacja Play/Pause (`PUT`), Next/Previous (`POST`), obsługa braku aktywnego urządzenia (`404` Auto-Wake), logika przycisku toggle i błędy HTTP (`401`, `403`, `404`, `429`).
+  - [[Endpointy Spotify - Albumy i wybór utworu]] — wybieranie konkretnego utworu w kontekście albumu (`context_uri` + `offset.uri`), strategie pobierania albumów (`/me/albums`, presety, `/search` z limitem 10), optymalizacja JSON (`?market=PL`, strumieniowe filtrowanie `ArduinoJson`).
+  - [[Architektura ESP32 pod Spotify API]] — dwurdzeniowa architektura FreeRTOS, jedno połączenie TLS z Keep-Alive, adaptacyjny polling bez `429`, zapis w NVS i propozycja układu przycisków/enkodera.
+- Uporządkowano vault w foldery tematyczne (`01 - Planowanie`, `02 - Sprzęt`, `03 - Oprogramowanie/Spotify API`, `04 - Debugowanie`) i przeniesiono do nich notatki z analizy API.
+- Dodano notatki-zalążki dla działów z [[00 - Index]]: [[Decyzje i architektura]] (z listą decyzji podjętych i otwartych), [[Sprzęt i schemat połączeń]], [[Obudowa i mechanika]], [[Środowisko i konfiguracja]], [[Firmware i kod]], [[Problemy i rozwiązania]].
+- Przeprowadzono sesję planowania (`/grill-me`) i ustalono plan realizacji całej aplikacji:
+  - Utworzono kompletny roadmap [[Plan działania]] (Etapy 0–4: od testów OAuth PKCE na PC bez sprzętu, przez MVP tekstowe, po okładki JPEG i panel WWW).
+  - Zaktualizowano [[Decyzje i architektura]] (wybrano: ESP32-S3 z PSRAM + TFT z dotykiem, biurkowe USB-C 5V, Arduino IDE 2, OAuth 2.0 PKCE + strona `/setup` na ESP32, wybór urządzenia Spotify Connect z listy, wdrożenie etapowe).
+  - Uzupełniono [[Sprzęt i schemat połączeń]] (porównanie wariantu All-in-One vs modułowy DevKit), [[Środowisko i konfiguracja]] (konfiguracja Arduino IDE 2 i bibliotek), [[Firmware i kod]] (podział na 10 modułów i maszyna stanów ekranów) oraz doprecyzowano odświeżanie PKCE w [[Spotify API i autoryzacja]].
+- Opracowano porównanie ekranów z dotykiem w [[Dobór wyświetlacza i dotyku]] (pojemnościowy I2C vs rezystancyjny SPI; Waveshare ESP32-S3-Touch-LCD 3.5"/2.8", moduły DIY ST7789/ST7796 + FT6336/CST816S, LilyGO T-Display-S3 Touch).
+- Ustalono budżet sprzętowy **poniżej 100 zł** i dodano 4 konkretne konfiguracje cenowe (PL Allegro + AliExpress) do [[Dobór wyświetlacza i dotyku]] oraz [[Decyzje i architektura]].
+
+## 2026-12-22
+
+- Zamknięto pozostałe decyzje projektowe (sesja `/grill-me`):
+  - **Sprzęt:** wybrano **ESP32-WROOM-32D (ESP32D)** + osobny **ekran TFT SPI z dotykiem** (bez PSRAM — budżet poniżej 100 zł).
+  - **Sterowanie:** na start (MVP) wyłącznie **ekran dotykowy**, z architekturą i wolnymi GPIO przygotowanymi pod przyszłe dopięcie **fizycznych przycisków + enkodera obrotowego**.
+  - **Zachowanie `Previous`:** inteligentne (`> 3 s` → `seek(0)`, `<= 3 s` → `previous`, z flagą `PREV_SMART_SEEK`).
+  - **Biblioteka graficzna UI:** zostawiona do wyboru przy programowaniu (faworyt pod brak PSRAM: `LovyanGFX` + lekkie własne UI).
+- Dostosowano notatki do ESP32D (bez PSRAM): [[Decyzje i architektura]], [[Sprzęt i schemat połączeń]] (wstępny bezpieczny pinout VSPI + wolne piny pod przyszłe przyciski/enkoder), [[Środowisko i konfiguracja]] (`ESP32 Dev Module`, partycja `Huge APP`), [[Plan działania]] (okładki `64×64` strumieniowo w Etapie 4) oraz [[Firmware i kod]].
+- Połączono vault z notatkami działającej wersji ekranu (projekt `esp32-tft-screen`): obraz i dotyk na ESP32D + TFT 3.5" `ILI9488` / `XPT2046` działają.
+  - Nowe notatki: [[Płytka ESP32 DevKit 38-pin]], [[Ekran TFT 3.5 ILI9488]], [[Podłączenie ekranu i dotyku]], [[Testy ekranu TFT]]; problemy sprzętowe trafiły do [[Problemy i rozwiązania]].
+  - Schemat i podgląd zegara w `99 - Załączniki/`, kod testowy w `firmware/tft-screen-testy/`.
+  - [[Sprzęt i schemat połączeń]], [[Decyzje i architektura]], [[Środowisko i konfiguracja]] i [[Plan działania]] zaktualizowane do faktycznego sprzętu (inny pinout i rozmiar ekranu niż w pierwotnym planie, `TFT_eSPI` sprawdzone).
+- Porównano `TFT_eSPI` i `LovyanGFX` na płytce (`firmware/testy-bibliotek/WYNIKI.md`) i wybrano **`LovyanGFX` 1.3.1 przy 40 MHz**. Obraz przy 40 MHz jest tak samo czysty jak przy 27 MHz.
+- Podświetlenie `BL` przepięto z `3V3` na `GPIO 16`; ściemnianie PWM działa.
+- Test wykrył odwrócone kolory panelu i błąd w obliczaniu dotyku, oba opisane w [[Problemy i rozwiązania]]. Średni błąd dotyku po nowej kalibracji: 16,9 px.
+- Szyfrowane połączenie z `api.spotify.com` (bez logowania) działa; zostaje przy nim ok. 138 KB wolnej pamięci *(poprawka z 23.12: ten pomiar zawyża o ok. 41 KB, patrz [[Firmware i kod]])*.
+- Ustalono wygląd i zachowanie wszystkich ekranów (sesja `/grill-me`): [[Ekrany i interfejs]].
+
+## 2026-12-23
+
+- Wgrano wersję z prawdziwym Spotify; płytka czeka na wklejenie tokena. Zasady zapytań, strona konfiguracji i pamięć: [[Firmware i kod]].
+- Testy z udawanym serwerem: 78 z 78 sprawdzeń na komputerze i 18 z 18 na płytce. Przy 700 stuknięciach w 140 s program wysłał najwyżej 30 zapytań w dowolnej minucie. Na prawdziwym koncie jeszcze nic nie sprawdzono.
+- Test na płytce wykrył restart przy odświeżaniu tokena z braku pamięci. Naprawione: okładka leży w IRAM, a brak pamięci nie restartuje już płytki.
+- Test na prawdziwym koncie, tylko odczyt: logowanie (także po restarcie), 6 albumów, lista utworów, stan polubienia i 6 z 6 dużych okładek działa. Największa okładka (44 KB) nie mieściła się w pamięci; po poprawce się mieści. Zwykła wersja pracowała 35 minut na zegarze: 0 restartów, 0 błędów, najwyżej 3 zapytania na minutę, pamięć bez spadku. Nie sprawdzono sterowania ani ekranu z grającym utworem.
+- Dodano pogodę w zegarze: temperatura obok daty i dziewięć delikatnych efektów, dane z Open-Meteo, miejsce wybierane na stronie konfiguracji ([[Ekrany i interfejs]], [[Firmware i kod]]). Testy: 88 z 88 na komputerze i 23 z 23 na płytce z udawanym serwerem.
+- Zwykła wersja z pogodą pracowała 25 minut: 0 restartów, 0 błędów, pogoda pobrana dwa razy co 20 minut. W tym czasie ktoś dotykał ekranu: utwór się wczytał, a pauza i graj na prawdziwym koncie zadziałały. Najmniej wolnej pamięci: 23 KB.
+- Ekran gaśnie całkowicie po 30 minutach zegara, budzi go dotknięcie albo muzyka. Testy: 77 z 77 na komputerze i 33 z 33 na płytce (ze skróconym czasem). Zwykła wersja zgasła po pełnych 30 minutach; wolna pamięć przy zgaszonym ekranie: 50 KB. Wcześniejsza wersja pracowała przez noc 5 h 40 min bez restartu.
+- Log pokazuje teraz liczbę dotknięć, żeby sprawdzić, czy panel nie zgłasza ich sam z siebie. Przez pierwsze 45 minut: 0.
+- Zegar zostawiał na panelu blady, znikający ślad. Zmiany: cyfry co minutę w innym miejscu i szare, panel naprawdę wyłączany przy zgaszonym ekranie, po 5 minutach odtwarzania bez dotyku widok bez przycisków, który zmienia układ ([[Ekrany i interfejs]]). Testy: 109 z 109 na komputerze, 49 z 49 na płytce. Czy ślad zniknął, trzeba ocenić na żywo.
+- Naprawiono pionowy grzebień na ciemnych częściach okładki ([[Problemy i rozwiązania]]).
+- Wygląd efektów sprawdzono tylko na podglądach z komputera; na ekranie trzeba je jeszcze obejrzeć.

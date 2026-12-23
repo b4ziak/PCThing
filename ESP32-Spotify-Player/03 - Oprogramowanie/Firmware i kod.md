@@ -1,0 +1,181 @@
+---
+title: Firmware i kod
+created: 2026-12-21
+updated: 2026-12-23
+status: w-trakcie
+tags:
+  - esp32
+  - spotify-player
+  - software
+  - firmware
+---
+
+# Firmware i kod (Arduino IDE 2)
+
+Powrót do: [[00 - Index]] | [[Plan działania]] | [[Architektura ESP32 pod Spotify API]]
+
+Projekt firmware dzielimy na małe, czytelne pliki `.h` / `.cpp` w jednym folderze szkicu `esp32_spotify_player/`, dzięki czemu Arduino IDE 2 otwiera je automatycznie jako osobne zakładki i łatwo testować każdy moduł osobno.
+
+---
+
+## 1. Docelowa struktura modułów
+
+> [!info] Stan na 23.12.2026: prawdziwe Spotify wgrane
+> Program łączy się ze Spotify, gdy dostanie refresh token. Sprawdzony tylko z **udawanym serwerem**; na prawdziwym koncie jeszcze nie. Wersja na zmyślonych danych została jako opcja kompilacji.
+
+```text
+firmware/esp32_spotify_player/
+├── esp32_spotify_player.ino    ← setup(), uruchomienie FreeRTOS tasks (Core 0 / Core 1)
+├── AppConfig.h                 ← stałe (piny, timeouty, interwały pollingu, market "PL")
+├── AppTypes.h                  ← struktury: PlayerState, AlbumSummary, TrackSummary, DeviceInfo, Command
+├── StorageManager.h / .cpp     ← zapis i odczyt NVS (Preferences): jasność, widok, 6 albumów, kalibracja dotyku, client_id, refresh_token
+├── SpotifySource.h             ← wspólny interfejs danych dla ekranów: SpotifyWorker albo FakeSpotify (zmyślone dane)
+├── SpotifyWorker.h / .cpp      ← zadanie na Core 0: polecenia, odpytywanie stanu, okładki, błędy i ponowienia
+├── SpotifyClient.h / .cpp      ← zapytania Spotify i czytanie odpowiedzi
+├── AuthManager.h / .cpp        ← PKCE: odświeżanie dostępu, zapis nowego refresh tokena, invalid_grant
+├── HttpKlient.h / .cpp         ← jedyne miejsce, które wysyła: limit na minutę, cisza po 429, Keep-Alive, licznik w logu
+├── JsonStrumien.h / .cpp       ← czyta JSON w locie, bez trzymania całej odpowiedzi (zamiast ArduinoJson)
+├── OkladkaJpg.h / .cpp         ← zmniejsza okładkę i wybiera kolor tła
+├── SiecSpotify.h               ← połączenie TLS z kontrolą certyfikatu
+├── WebSetupServer.h / .cpp     ← portal Wi-Fi i strona http://esp32-spotify.local/setup
+├── Lcd.h                       ← LovyanGFX 1.3.1: piny ekranu i dotyku, 40 MHz
+├── Rysowanie.h / .cpp          ← paski obrazu, tekst, ikony; Zasoby.h i Ikony.h tworzy narzedzia/generuj_zasoby.py
+├── EkranZegara.h / .cpp        ← zegar z przyciemnionym krajobrazem (ScenaZegara.h)
+├── Platforma.h                 ← to, czego ekrany potrzebują od płytki; pozwala testować je na komputerze (narzedzia/podglad)
+├── DisplayManager.h / .cpp     ← wszystkie ekrany i przejścia między nimi, inteligentne Previous (Core 1)
+└── InputManager.h / .cpp       ← filtrowanie dotyku i kalibracja; w v2: łatwe dopięcie fizycznych przycisków i enkodera EC11 na tych samych `SpotifyCommand`
+```
+
+---
+
+## 2. Kluczowe typy danych i komendy (komunikacja Core 1 → Core 0)
+
+Przyciski i ekran dotykowy **nigdy** nie wywołują sieci bezpośrednio. Zostawiają `SpotifyCommand`, a wysyła go `SpotifyWorker`. Zamiast kolejki każdy rodzaj polecenia ma jedno miejsce, więc szybkie stukanie nie tworzy zaległości:
+
+```cpp
+enum class CommandType : uint8_t {
+    TOGGLE_PLAY_PAUSE,
+    PLAY,
+    PAUSE,
+    NEXT_TRACK,
+    PREV_TRACK,
+    SEEK_ZERO,
+    SET_REPEAT,           // payload: wyłączone / album / utwór
+    SET_LIKED,            // payload: 0 / 1
+    PLAY_ALBUM,           // payload: albumId
+    PLAY_ALBUM_TRACK,     // payload: albumId + trackId
+    FETCH_CURRENT_STATE,
+    FETCH_ALBUM_TRACKS,   // payload: albumId
+    FETCH_DEVICES,
+    TRANSFER_DEVICE,      // payload: deviceId
+    FETCH_RECENT,
+    RETRY,                // „Spróbuj ponownie” na ekranie błędu
+    SET_VOLUME            // Etap 4 (v2)
+};
+```
+
+### Zasady zapytań do Spotify
+
+| Co | Jak działa |
+|---|---|
+| Limit | najwyżej **30 zapytań w dowolnej minucie**; odpytywanie stanu staje przy 24, reszta jest dla dotyku |
+| Okładki | osobny serwer i osobny limit: 20 na minutę |
+| Odpytywanie | co 5 s, gdy gra; co 20 s na pauzie; co 30 s, gdy nic nie gra |
+| Po poleceniu | sprawdzenie po 0,5 s, drugie tylko, gdy Spotify jeszcze nie nadążył |
+| Szybkie stukanie | najwyżej jedno polecenie danego rodzaju na 0,4 s, liczy się ostatni wybór; starsze niż 5 s przepada |
+| `429` | pełna cisza przez `Retry-After` + 1 s; bez tego nagłówka 61 s. Dłuższa niż 30 s przetrwa restart |
+| `5xx`, brak odpowiedzi | ponowienia po 1, 2 i 5 s, potem jedna próba co 30 s |
+| `401` | jedno odświeżenie dostępu i jedno ponowienie |
+| `invalid_grant` | ekran logowania i żadnych zapytań do czasu nowego tokena |
+| `404` brak urządzenia | wybór urządzenia, potem od razu rusza to, co było wybrane |
+| Ostatnie albumy | tylko po otwarciu ekranu, najwyżej raz na minutę |
+
+„Następny” i „poprzedni” nigdy nie są ponawiane, żeby nie przeskoczyć dwóch utworów.
+
+### Pogoda w zegarze
+
+- `SpotifyWorker` pobiera ją tym samym jedynym połączeniem co Spotify i tylko wtedy, gdy nic innego nie czeka. Ma własny limit (4 na minutę), a `429` z Open-Meteo nie zatrzymuje Spotify.
+- Po błędzie następna próba jest po 5 minutach (po `4xx` po 20).
+- Miejsce jest zapisane tylko w pamięci płytki (NVS, klucz `miejsce`). W kodzie domyślnie jest środek Polski.
+- Efekty są w `EfektyPogody.h`. Każdy piksel zależy tylko od czasu, więc przerysowuje się małe prostokąty wokół kropel i po 8 wierszy chmur na klatkę, bez bufora całego ekranu.
+
+| Efekt | Średni czas klatki (co 60 ms) |
+|---|---|
+| Bezchmurnie | brak animacji |
+| Chmury, mgła | 8–9 ms |
+| Mżawka, słaby deszcz, śnieg | 17–22 ms |
+| Burza | 44 ms |
+| Ulewa | 50 ms |
+
+Przy zmianie pogody cały ekran rysuje się raz, ok. 0,3 s. Przy zmianie minuty od razu rysuje się tylko pas z godziną (ok. 0,13 s), reszta po kawałku. Pamięć na zegarze z pogodą: wolne 40–42 KB, najmniej 31 KB, największy blok 32–37 KB.
+
+### Strona konfiguracji (token i miejsce pogody)
+
+Działa tylko, gdy ekran pokazuje kod, najwyżej 10 minut. Zapis wymaga tego kodu; po pięciu złych próbach strona się zamyka. Token nie jest nigdy pokazywany ani zapisywany w logu. Strona nie jest szyfrowana (`http`), więc token idzie siecią domową otwartym tekstem.
+
+### Pamięć
+
+> [!warning] `ESP.getFreeHeap()` zawyża
+> Liczy też ok. 41 KB IRAM, w którym nie da się trzymać zwykłych danych. Prawdziwy zapas pokazuje `heap_caps_get_free_size(MALLOC_CAP_8BIT)`.
+
+- Bez połączenia wolne jest ok. 88 KB, szyfrowane połączenie zajmuje ok. 48 KB. Pomiar na prawdziwym Spotify:
+
+| Sytuacja | Wolne | Największy blok |
+|---|---|---|
+| Zegar, połączenie otwarte (35 min) | 49 KB, bez spadku | 39 KB |
+| Wszystkie okładki i połączenie | 22–27 KB, najmniej 13,7 KB | 12–21 KB |
+
+- Duża okładka (do ok. 44 KB) leży w IRAM, a co się nie zmieści, w zwykłej pamięci; czyta się ją tylko przez `obrazCzytaj()`.
+- Brak pamięci zamyka połączenie i ponawia próbę, zamiast restartować płytkę.
+
+### Budowanie i testy
+
+| Polecenie w WSL | Wynik |
+|---|---|
+| `narzedzia/buduj.sh wgraj` | prawdziwe Spotify |
+| `narzedzia/buduj.sh wgraj test` | zmyślone dane, bez połączeń |
+| `narzedzia/buduj.sh wgraj serwer` | płytka rozmawia z udawanym serwerem na komputerze |
+| `narzedzia/buduj.sh wgraj proba` | prawdziwe Spotify, tylko odczyt: polecenia zmieniające cokolwiek na koncie są zablokowane |
+| `narzedzia/test_api/test_api.sh <katalog>` | test zapytań na komputerze (88 sprawdzeń) |
+| `narzedzia/podglad/pogoda.sh <katalog>` | obrazy efektów pogody i kontrola, czy animacja nie zostawia śladów |
+
+---
+
+## 3. Mapa ekranów aplikacji (UI State Machine)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Start: Zasilanie
+    Start --> Odtwarzanie: Wi-Fi połączone
+    Start --> KonfiguracjaWiFi: Brak zapisanej sieci
+    KonfiguracjaWiFi --> Start: Sieć zapisana lub Anuluj
+
+    Odtwarzanie --> Albumy: Ikona albumów
+    Albumy --> Utwory: Dotknięcie albumu
+    Utwory --> Odtwarzanie: Dotknięcie utworu lub zielone „graj”
+    Odtwarzanie --> Urzadzenia: Ikona urządzeń
+    Urzadzenia --> Odtwarzanie: Wybór urządzenia
+    Odtwarzanie --> Jasnosc: Ikona jasności
+
+    Odtwarzanie --> Zegar: 2 min bez muzyki i dotykania
+    Zegar --> Odtwarzanie: Dotknięcie lub start muzyki
+    Blad --> Logowanie: Wpisz token
+    Logowanie --> Odtwarzanie: Token zapisany
+    Logowanie --> Blad: Anuluj lub 10 min
+    Odtwarzanie --> Blad: Wi-Fi, token, urządzenie, Premium
+    Blad --> KonfiguracjaWiFi: Zmień sieć
+    Blad --> Urzadzenia: Wybierz urządzenie
+    Blad --> Odtwarzanie: Błąd minął
+```
+
+Zegar włącza się z każdego ekranu i po dotknięciu wraca do tego, który był przed nim. Zawartość i zasady każdego ekranu opisuje notatka [[Ekrany i interfejs]].
+
+---
+
+## 4. Kolejność implementacji modułów
+
+Pierwotna kolejność z [[Plan działania]]. W praktyce punkt 3 powstał jako pierwszy, na zmyślonych danych:
+1. `StorageManager` + `AuthManager` + `WebSetupServer` *(Etap 2)*
+2. `SpotifyClient` + `SpotifyWorker` *(Etap 3 — część sieciowa, testowana najpierw przez Serial Monitor!)*
+3. `DisplayManager` + `InputManager` *(Etap 3 — ekran i sterowanie)*
+4. Okładki JPEG 300×300 zmniejszane do ok. 200×200 *(Etap 3)*; głośność i rozszerzony panel WWW *(Etap 4)*

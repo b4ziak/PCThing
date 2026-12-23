@@ -1,0 +1,114 @@
+---
+title: Ekrany i interfejs
+created: 2026-12-22
+updated: 2026-12-23
+status: potwierdzone
+tags:
+  - esp32
+  - spotify-player
+  - ui
+  - decyzje
+---
+
+# Ekrany i interfejs
+
+Powrót do: [[00 - Index]] | [[Decyzje i architektura]] | [[Firmware i kod]]
+
+Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie dotykiem. ESP32 jest tylko pilotem, muzyka gra na innym urządzeniu.
+
+## Wspólny styl
+- Motyw Spotify: tło prawie czarne (`#121212`), biały tekst, szary tekst drugorzędny, zielony akcent, okrągły przycisk play.
+- Teksty po polsku, czcionka z polskimi znakami.
+- Długie tytuły: przesuwają się na ekranach odtwarzania, na listach są ucięte z „…”.
+- Mały zegar GG:MM w prawym górnym rogu każdego ekranu oprócz dużego zegara; dopóki godzina nie jest znana, nic się tam nie pokazuje.
+
+## Ekrany
+
+### 1. Odtwarzanie z okładką (domyślny)
+- Okładka około 200×200, zmniejszona z wersji 300×300. Plan awaryjny: 64×64.
+- Tytuł, wykonawca, przyciski: prev, play/pauza, next, zapętlanie, polubienie.
+- Tło: lekki gradient z przyciemnionego głównego koloru okładki do czerni.
+- Prev: po 3 s utworu wraca na początek, wcześniej cofa do poprzedniego.
+
+### 2. Same przyciski
+- Tytuł i wykonawca małym tekstem, duże przyciski: prev, play/pauza, next, zapętlanie, polubienie.
+- Bez okładki, losowego odtwarzania i głośności. Tło prawie czarne.
+
+### Wspólne dla ekranów 1 i 2
+- Pasek postępu na dole: czas, który minął, po lewej, długość utworu po prawej. Tylko pokazuje, nie przewija.
+- Cztery ikony na górze: albumy, urządzenia, jasność, zmiana widoku. Ostatni widok jest pamiętany.
+- Zapętlanie ma trzy stany: wyłączone (szare), album lub playlista (zielone z kropką), jeden utwór (zielone z „1”). Dotknięcie przełącza po kolei.
+- Podcast: tytuł, okładka i play/pauza. Przyciski, na które Spotify nie pozwala, są szare.
+
+### Długie odtwarzanie bez dotyku
+Żeby na panelu nie zostawał ślad po przyciskach (zmiana z 23.12):
+
+| Bez dotyku | Co widać |
+|---|---|
+| do 2 min | pełne kolory |
+| 2–5 min | przyciski, ikony, tytuł i godzina szarzeją; dotyk działa od razu, a nowy utwór przywraca kolory |
+| od 5 min | spokojny widok bez przycisków i ikon: okładka, tytuł, wykonawca, godzina i pasek postępu |
+
+- Spokojny widok zmienia układ przy każdym utworze i najrzadziej co 5 minut. Z okładką są 2 układy (okładka po prawej i po lewej), bez okładki 4.
+- Pierwszy dotyk w spokojnym widoku tylko przywraca przyciski. Błąd wymagający działania też go przerywa.
+- Czasy: `SPOKOJ_PO_MS`, `CICHY_PO_MS` i `CICHY_RUCH_MS` w `AppConfig.h`.
+
+### 3. Albumy
+- 6 ostatnio słuchanych albumów, najnowszy na górze. ESP pamięta je po wyłączeniu i zapisuje tylko przy zmianie.
+- Źródło: ostatnio odtwarzane utwory ze Spotify oraz to, co ESP widzi na bieżąco.
+- Każdy album: mała okładka, tytuł, wykonawca. Układ 2 kolumny × 3 wiersze, bez przewijania.
+
+### 4. Utwory albumu
+- Lista ze strzałkami góra/dół, na górze zielony przycisk play dla całego albumu.
+- Wybór piosenki uruchamia ją, dalej gra reszta albumu, a ekran wraca do odtwarzania.
+
+### 5. Urządzenia
+- Lista miejsc, gdzie może grać muzyka (PC, telefon, głośnik). ESP nie ma na niej siebie.
+
+### 6. Jasność
+- Suwak 10–100%, zapamiętywany. Pod nim przyciski „Wygaś ekran” i „Miejsce pogody”.
+
+### 7. Zegar (wygaszacz)
+- Po 2 minutach bez grającej muzyki. Jasność około 20%, nigdy wyżej niż ustawiona.
+- Duże jasnoszare cyfry, data po polsku. Co minutę stają w innym miejscu ekranu, żeby nie zostawiały śladu. Tło: dotychczasowy krajobraz, ciemny i mało kontrastowy, niebo według prawdziwego wschodu i zachodu słońca.
+- Po 30 minutach nieprzerwanego zegara ekran gaśnie całkowicie (zmiana z 23.12). Panel jest wtedy czyszczony na czarno i wyłączany, tak samo przy ręcznym wygaszeniu. Czas ustawia stała `ZGAS_PO_MS` w `AppConfig.h`.
+- Obok daty temperatura, np. „3°”. Tło pokazuje aktualną pogodę, ciemno i powoli, żeby nie przeszkadzać cyfrom:
+
+| Pogoda | Co widać |
+|---|---|
+| Bezchmurnie | w nocy słabe gwiazdy, w dzień łagodna poświata słońca |
+| Chmury | wolno płynące miękkie chmury, im więcej ich jest, tym bardziej szare niebo |
+| Mgła | jasne pasma nisko nad ziemią |
+| Mżawka, deszcz, ulewa | cienkie smugi, gęstsze przy większym opadzie |
+| Śnieg | małe, powolne płatki |
+| Burza | deszcz i co ok. 45 s łagodne rozjaśnienie nieba, bez błysków |
+
+- Pogoda pochodzi z Open-Meteo i odświeża się co 20 minut, tylko gdy widać zegar. Bez internetu ostatnia zostaje do 2 godzin, potem jest sam krajobraz, bez komunikatu o błędzie.
+- Miejsce wybiera się w przeglądarce: **Jasność → Miejsce pogody**, potem wyszukiwarka miejscowości albo współrzędne. Liczy się z niego także wschód i zachód słońca.
+- Podgląd wszystkich efektów: `firmware/esp32_spotify_player/podglad/pogoda_wszystkie.png`.
+
+### 8. Błędy
+- Drobne (za dużo zapytań, chwilowy błąd Spotify): krótki pasek, urządzenie ponawia samo.
+- Wymagające działania (brak Wi-Fi, wygasły token, brak urządzenia, brak Premium): pełny ekran z opisem, podpowiedzią i małym kodem błędu.
+
+### 9. Wi-Fi
+- Sieć i hasło wpisuje się w telefonie, na stronie nadawanej przez ESP. Nic nie jest zapisane w kodzie.
+- Ekran pokazuje instrukcję. Po utracie sieci ekran błędu ma przycisk „Zmień sieć”.
+
+## Budzenie
+- Pierwsze dotknięcie tylko budzi i wraca do poprzedniego ekranu, niczego nie klika.
+- Muzyka puszczona z telefonu zamyka zegar i pokazuje odtwarzanie.
+- Ekran, który zgasł sam po długim zegarze, budzi dotknięcie (wraca do ekranu sprzed zegara) albo muzyka (pokazuje odtwarzanie). Spotify jest wtedy sprawdzany co 30 s, więc obudzenie muzyką może chwilę potrwać. Błąd nie zapala ekranu, widać go dopiero po wybudzeniu.
+- Ekran zgaszony ręcznie zostaje zgaszony aż do dotknięcia, także gdy zacznie grać muzyka.
+
+## Technicznie
+- Biblioteka ekranu: **LovyanGFX 1.3.1, SPI 40 MHz**, z włączonym odwróceniem kolorów. Wyniki testu: `firmware/testy-bibliotek/WYNIKI.md`.
+- Przyciski i tekst na gradiencie składać w pamięci i wysyłać gotowe.
+- Współrzędne dotyku spoza ekranu przycinać do krawędzi. Średni błąd po nowej kalibracji: 16,9 px.
+- Podświetlenie `BL` jest przepięte z 3V3 na **GPIO 16** (PWM).
+- Dodatkowe zgody Spotify: `user-read-recently-played` oraz `user-library-modify` do polubień (drugą potwierdzić przy testach API).
+- Stan zapętlania zwraca tylko `GET /me/player`, nie lżejsze `currently-playing`.
+- Polubienia: `PUT` / `DELETE /me/library`, sprawdzanie: `GET /me/library/contains`.
+
+## Otwarte
+- [ ] Pobranie prawdziwej okładki z internetu i działanie po zalogowaniu do Spotify.
