@@ -1,0 +1,135 @@
+// Test na komputerze: ten sam kod ekranow, udawana plytka, wirtualny czas. Zapisuje obrazy PPM i sprawdza zasady.
+#include <LovyanGFX.hpp>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+#include "DisplayManager.h"
+void setup() {} void loop() {}
+
+struct Plytka : Platforma {
+  int zapalen = 0; int jasnosc = -1, zapisyUst = 0, zapisyAlb = 0; StanWifi w = StanWifi::POLACZONE; uint32_t baza = 1797975000, ms = 0; Ustawienia ust{};
+  bool spi = false, zla = false, poBudzeniu = false; int spania = 0; void panelSpij() override; void panelBudz() override; void swieci();
+  void podswietlenie(int p) override { if (p) swieci(); if (p && jasnosc == 0) zapalen++; jasnosc = p; }
+  void zapiszUstawienia(const Ustawienia &u) override { ust = u; zapisyUst++; }
+  void zapiszAlbumy(const AlbumSummary *, int) override { zapisyAlb++; }
+  uint32_t sekundy() override { return baza ? baza + ms / 1000 : 0; }
+  StanWifi wifi() override { return w; }
+  const char *wifiHaslo() override { return "12345678"; }
+  void wifiKonfiguruj() override { w = StanWifi::KONFIGURACJA; }
+  void wifiAnuluj() override { w = StanWifi::POLACZONE; }
+  void wifiPonow() override { w = StanWifi::POLACZONE; }
+  StanSetup su = StanSetup::ZAMKNIETY;
+  void setupOtworz() override { su = StanSetup::OTWARTY; }
+  void setupZamknij() override { su = StanSetup::ZAMKNIETY; }
+  StanSetup setupStan() override { return su; }
+  const char *setupKod() override { return su == StanSetup::OTWARTY ? "123456" : ""; }
+  Miejsce miejsce() override { return {"", 52, 19}; }
+  const char *setupAdres() override { return "192.168.0.10"; }
+};
+static LGFX_Sprite ek; static Plytka pl; struct Zrodlo : FakeSpotify { bool gotowa = true; bool okladkaGotowa(const char *) override { return gotowa; } bool widac = false; void zegarWidoczny(bool t) override { widac = t; } };
+static Zrodlo sp; static DisplayManager *ui; static std::string kat; static int zle = 0, razem = 0;
+void Plytka::panelSpij() { if (jasnosc || spi) zla = true; ek.fillScreen(0); spi = true; spania++; }
+void Plytka::panelBudz() { if (!spi || jasnosc) zla = true; spi = false; poBudzeniu = true; }
+void Plytka::swieci() { if (spi) zla = true; if (poBudzeniu) { poBudzeniu = false; int n = 0; for (int y = 4; y < 320; y += 8) for (int x = 4; x < 480; x += 8) n += ek.readPixel(x, y) != 0; if (n < 1500) zla = true; } }      // swiatlo dopiero, gdy caly nowy obraz jest gotowy
+static void zapisz(const char *n) {
+  FILE *f = fopen((kat + "/" + n + ".ppm").c_str(), "wb"); fprintf(f, "P6 480 320 255\n");
+  for (int y = 0; y < 320; y++) for (int x = 0; x < 480; x++) { auto c = ek.readPixelRGB(x, y); fputc(c.r, f); fputc(c.g, f); fputc(c.b, f); }
+  fclose(f);
+}
+static void czekaj(uint32_t t) { for (uint32_t k = pl.ms + t; pl.ms < k;) { pl.ms += 20; ui->tick(pl.ms); } }
+static void tap(int x, int y) { ui->gest(Gest::DOTKNIECIE, x, y); czekaj(60); ui->gest(Gest::PUSZCZENIE, x, y); czekaj(40); }
+static void ok(bool w, const char *n) { razem++; if (!w) zle++; printf("%s %s\n", w ? "OK  " : "ZLE ", n); }
+#define E(x) (ui->aktualny() == Ekran::x)
+
+int main(int, char **v) {
+  kat = v[1]; setenv("TZ", STREFA, 1); tzset();
+  ek.setColorDepth(16); ek.createSprite(480, 320); if (!rysowanieStart()) return 2;
+  DisplayManager u(ek, sp, pl); ui = &u; u.test = &sp;
+  pl.w = StanWifi::LACZENIE; u.start(0, {80, 0}, nullptr, 0); zapisz("00_start"); czekaj(1500); ok(E(START), "czeka na Wi-Fi");
+  pl.w = StanWifi::POLACZONE; czekaj(1200); ok(E(ODTWARZANIE), "po polaczeniu odtwarzanie"); ok(pl.jasnosc == 80, "jasnosc 80");
+  zapisz("01_okladka"); ok(pl.zapisyAlb == 1, "albumy zapisane raz");
+  czekaj(5000); ok(sp.stan().postepMs > 5000, "postep plynie");
+  tap(146, 252); ok(sp.stan().postepMs < 200 && !strcmp(sp.stan().utworId, "t0_0"), "Poprzedni po 3 s: od poczatku");
+  tap(334, 252); tap(334, 252); ok(!strcmp(sp.stan().utworId, "t0_2"), "Nastepny x2"); czekaj(5000); zapisz("02_dlugi_tytul");
+  tap(334, 252); tap(146, 252); ok(!strcmp(sp.stan().utworId, "t0_2"), "Poprzedni przed 3 s: poprzedni utwor");
+  bool l = sp.stan().polubiony; tap(52, 252); ok(sp.stan().polubiony != l, "polubienie");
+  tap(428, 252); ok(sp.stan().powtarzanie == Powtarzanie::ALBUM, "petla album"); zapisz("03_petla_album");
+  tap(428, 252); ok(sp.stan().powtarzanie == Powtarzanie::UTWOR, "petla utwor"); tap(240, 252); ok(!sp.stan().gra, "pauza"); zapisz("04_petla_utwor_pauza");
+  tap(390, 28); ok(pl.ust.widok == 1, "widok zapamietany"); czekaj(300); zapisz("05_przyciski"); tap(330, 238); ok(sp.stan().powtarzanie == Powtarzanie::WYLACZONE, "petla wylaczona (widok 2)");
+  tap(240, 134); ok(sp.stan().gra, "graj (widok 2)"); zapisz("06_przyciski_gra");
+  // czesciowe odswiezanie musi dac ten sam obraz co pelne
+  czekaj(700); { std::string a((char *)ek.getBuffer(), 480 * 320 * 2); u.odswiez(); ok(!memcmp(a.data(), ek.getBuffer(), a.size()), "czesciowe = pelne odswiezenie"); }
+  tap(390, 28); tap(246, 28); ok(E(ALBUMY) && u.ileAlbumow() == 6, "6 albumow"); zapisz("07_albumy");
+  tap(350, 90); ok(E(UTWORY), "otwarty album"); czekaj(600); tap(28, 24); ok(E(ALBUMY), "wstecz do albumow");
+  tap(100, 170); zapisz("08_wczytywanie"); czekaj(600); zapisz("09_utwory"); tap(448, 220); tap(448, 220); tap(448, 220); zapisz("10_utwory_koniec");
+  int za = pl.zapisyAlb; tap(100, 115); ok(E(ODTWARZANIE) && !strcmp(sp.stan().utworId, "t2_11"), "utwor z listy gra"); czekaj(100);
+  ok(!strcmp(u.album(0).id, "alb2") && pl.zapisyAlb == za + 1, "album na poczatku listy, jeden zapis"); zapisz("11_z_listy");
+  tap(246, 28); tap(100, 90); czekaj(500); tap(382, 25); ok(!strcmp(sp.stan().utworId, "t2_0"), "graj caly album");
+  tap(294, 28); czekaj(600); ok(E(URZADZENIA), "urzadzenia"); zapisz("12_urzadzenia"); tap(100, 160); ok(E(ODTWARZANIE), "wybor urzadzenia");
+  tap(342, 28); ok(E(JASNOSC), "jasnosc"); zapisz("13_jasnosc"); int zu = pl.zapisyUst;
+  u.gest(Gest::DOTKNIECIE, 200, 140); for (int x = 200; x >= 0; x -= 10) { u.gest(Gest::RUCH, x, 140); czekaj(20); } u.gest(Gest::PUSZCZENIE, 0, 140);
+  ok(pl.ust.jasnosc == 10 && pl.jasnosc == 10 && pl.zapisyUst == zu + 1, "suwak do 10%, jeden zapis"); tap(480, 140); ok(pl.jasnosc == 100, "suwak 100%");
+  tap(120, 240); ok(u.zgaszony() && pl.jasnosc == 0, "wygaszenie"); czekaj(200000); ok(pl.jasnosc == 0, "zgaszony zostaje zgaszony");
+  bool g = sp.stan().gra; tap(240, 252); ok(!u.zgaszony() && pl.jasnosc == 100 && sp.stan().gra == g, "pierwszy dotyk tylko budzi");
+  if (sp.stan().gra) tap(240, 252); 
+  tap(246, 28); czekaj(119000); ok(E(ALBUMY), "przed 2 min bez zegara"); czekaj(2000); ok(E(ZEGAR) && pl.jasnosc == 20, "po 2 min zegar 20%"); zapisz("14_zegar_teraz");
+  tap(100, 90); ok(E(ALBUMY) && pl.jasnosc == 100, "wybudzenie wraca do albumow i nic nie klika");
+  tap(28, 24); u.testAkcja(8); sp.testGraj(true); czekaj(60); ok(E(ODTWARZANIE), "muzyka z telefonu zamyka zegar");
+  sp.testGraj(false); tap(342, 28); tap(0, 140); tap(28, 24); u.testAkcja(8); ok(pl.jasnosc == 10, "zegar nie jasniejszy niz ustawienie");
+  { tap(1, 1); uint32_t dom = 60 - pl.sekundy() % 60; zapisz("15_minuta_przed"); std::string a((char *)ek.getBuffer(), 480 * 320 * 2); czekaj(dom * 1000 + 40);
+    uint16_t *n = (uint16_t *)ek.getBuffer(), *o = (uint16_t *)a.data(); int w = 0, poza = 0; for (int i = 0; i < 480 * 320; i++) if (n[i] != o[i]) { int x = i % 480, y = i / 480; if (x >= 410 && x < 474 && y >= 14 && y < 42) w++; else poza++; }
+    ok(w > 0 && poza == 0, "nowa minuta zmienia tylko maly zegar"); a.assign((char *)ek.getBuffer(), a.size()); u.odswiez(); ok(!memcmp(a.data(), ek.getBuffer(), a.size()), "maly zegar: czesciowe = pelne"); }
+  // zgaszony recznie, muzyka z telefonu
+  tap(1, 1); tap(342, 28); tap(440, 140); tap(120, 240); sp.testGraj(true); czekaj(1000); ok(u.zgaszony() && pl.jasnosc == 0, "muzyka nie wlacza zgaszonego ekranu"); tap(9, 200);
+  struct { Blad b; const char *n; } B[] = {{Blad::BRAK_WIFI, "20_blad_wifi"}, {Blad::TOKEN, "21_blad_token"}, {Blad::BRAK_URZADZENIA, "22_blad_urzadzenie"}, {Blad::BRAK_PREMIUM, "23_blad_premium"}};
+  for (auto &b : B) { sp.testBlad(b.b); czekaj(60); ok(E(BLAD), b.n); zapisz(b.n); if (b.b == Blad::BRAK_URZADZENIA) { tap(130, 236); czekaj(600); ok(E(URZADZENIA), "blad -> urzadzenia"); tap(100, 70); czekaj(60); } else { if (b.b == Blad::TOKEN) { tap(100, 236); ok(E(LOGOWANIE) && pl.su == StanSetup::OTWARTY, "Wpisz token otwiera strone"); zapisz("21b_logowanie"); czekaj(200000); ok(E(LOGOWANIE), "zegar nie zaslania logowania"); tap(240, 280); ok(E(BLAD) && pl.su == StanSetup::ZAMKNIETY, "Anuluj zamyka strone"); } tap(b.b == Blad::BRAK_PREMIUM ? 240 : 350, 236); czekaj(1500); } ok(E(ODTWARZANIE), "  powrot po bledzie"); }
+  sp.testBlad(Blad::ZA_DUZO_ZAPYTAN); czekaj(60); ok(E(ODTWARZANIE), "drobny blad bez zmiany ekranu"); zapisz("24_pasek"); czekaj(6000); zapisz("25_po_pasku");
+  sp.testBlad(Blad::BRAK_WIFI); czekaj(60); tap(130, 236); ok(E(WIFI), "Zmien siec"); zapisz("26_wifi"); tap(240, 280); czekaj(1500); ok(E(ODTWARZANIE), "anulowanie portalu");
+  pl.w = StanWifi::BRAK; czekaj(60); ok(E(BLAD), "prawdziwy brak sieci"); zapisz("26b_prawdziwy_brak_wifi"); pl.w = StanWifi::POLACZONE; czekaj(60); ok(E(ODTWARZANIE), "siec wrocila");
+  u.testAkcja(8); pl.w = StanWifi::BRAK; czekaj(60); ok(E(ZEGAR), "brak sieci nie zamyka zegara"); tap(1, 1); ok(E(BLAD), "blad po wybudzeniu"); pl.w = StanWifi::POLACZONE; sp.testGraj(true); czekaj(60);
+  sp.testPodcast(); czekaj(60); zapisz("27_podcast"); tap(334, 252); ok(!strcmp(sp.stan().utworId, "pod0"), "podcast: nastepny zablokowany"); tap(390, 28); zapisz("28_podcast_przyciski"); tap(390, 28);
+  u.testEkran(); zapisz("29_test"); tap(28, 24); sp.testGraj(false);
+  const uint32_t DZIEN = 1797897600; int godz[] = {3, 7, 12, 15}; for (int h : godz) { pl.baza = DZIEN + h * 3600 - pl.ms / 1000 - 1; u.testAkcja(8); char n[32]; snprintf(n, sizeof n, "30_zegar_%02d", h); zapisz(n); tap(1, 1); }
+  pl.baza = 0; u.testAkcja(8); zapisz("31_zegar_bez_czasu");
+  tap(1, 1); zapisz("32_bez_czasu_brak_zegara");
+  // odtwarzanie bez dotyku szarzeje po 2 minutach
+  pl.baza = 1797975000; sp.testBlad(Blad::BRAK); sp.testGraj(true); czekaj(60); if (!E(ODTWARZANIE)) tap(1, 1);
+  for (int w = 0; w < 2; w++) {
+    tap(390, 28); tap(334, 252); if (pl.ust.widok) tap(380, 134); tap(100, 280); { int k = 0; while (sp.stan().dlugoscMs - sp.stan().postepMs < 135000 && k++ < 8) tap(pl.ust.widok ? 380 : 334, pl.ust.widok ? 134 : 252); } std::string o0((char *)ek.getBuffer(), 480 * 320 * 2);
+    czekaj(118000); ok(!u.spokojny(), "przed 2 min pelne kolory"); std::string przed((char *)ek.getBuffer(), 480 * 320 * 2); czekaj(3000); ok(u.spokojny() && E(ODTWARZANIE), "po 2 min spokojne"); zapisz(pl.ust.widok ? "34_spokojny_przyciski" : "33_spokojny_okladka");
+    { uint32_t js = 0, jp = 0; uint16_t *n = (uint16_t *)ek.getBuffer(), *q = (uint16_t *)przed.data(); auto j = [](uint16_t v) { v = v >> 8 | v << 8; return (v >> 11) * 2 + (v >> 5 & 63) + (v & 31) * 2; }; int ma = 0, mb = 0; bool okl = true; for (int i = 0; i < 480 * 320; i++) { int x = i % 480, y = i / 480; if (!pl.ust.widok && x >= 16 && x < 216 && y >= 16 && y < 216) { okl = okl && n[i] == q[i]; continue; } int a = j(n[i]), b = j(q[i]); js += a; jp += b; if (a > ma) ma = a; if (b > mb) mb = b; } ok(ma < mb * 7 / 10 && js < jp && okl, "  najjasniejsze miejsce ciemniejsze o ponad 30%, okladka bez zmian"); }
+    std::string a((char *)ek.getBuffer(), 480 * 320 * 2); tap(100, 280); ok(!u.spokojny(), "  dotyk przywraca kolory"); }
+  // spokojny widok po 5 minutach
+  for (int w = 0; w < 2; w++) {
+    u.testAkcja(6); czekaj(100); if (pl.ust.widok != w) tap(390, 28); if (!sp.stan().gra) tap(w ? 240 : 240, w ? 134 : 252); tap(100, 290); czekaj(295000); ok(u.cichyUklad() < 0 && u.spokojny(), "przed 5 min przyciski sa"); std::string o0((char *)ek.getBuffer(), 480 * 320 * 2);
+    czekaj(6000); ok(u.cichyUklad() == 0, "po 5 min spokojny widok"); int ile = w ? 4 : 2; std::string ob[4]; bool pelne = true, ruch = true;
+    for (int k = 0; k < ile; k++) { char n[40]; snprintf(n, sizeof n, "%d_cichy_%s_%d", 35 + w, w ? "przyciski" : "okladka", k); zapisz(n); czekaj(700); std::string a((char *)ek.getBuffer(), 480 * 320 * 2); u.odswiez(); pelne = pelne && !memcmp(a.data(), ek.getBuffer(), a.size()); ob[k].assign((char *)ek.getBuffer(), a.size()); ruch = ruch && u.cichyUklad() == k; czekaj(300000 - 700); }
+    ok(ruch && u.cichyUklad() == 0, "  uklad zmienia sie co 5 min i wraca do pierwszego"); ok(pelne, "  czesciowe = pelne odswiezenie");
+    int wspolne = 0; for (int i = 0; i < 480 * 320; i++) { auto j = [](const std::string &t, int i) { uint16_t v = ((const uint16_t *)t.data())[i]; v = v >> 8 | v << 8; return (v >> 5 & 63) > 26; }; bool wsz = true; for (int k = 0; k < ile; k++) { int x = i % 480, y = i / 480; bool okl = !w && ((k ? x >= 16 && x < 216 && y >= 12 && y < 212 : x >= 264 && x < 464 && y >= 108 && y < 308)); wsz = wsz && !okl && j(ob[k], i); } wspolne += wsz; }
+    printf("   jasnych pikseli wspolnych dla wszystkich ukladow: %d\n", wspolne); ok(wspolne < 60, "  nic jasnego nie stoi w miejscu");
+    bool g = sp.stan().gra; char id[32]; snprintf(id, sizeof id, "%s", sp.stan().utworId); tap(240, w ? 134 : 252); ok(u.cichyUklad() < 0 && !u.spokojny() && sp.stan().gra == g && !strcmp(id, sp.stan().utworId), "  dotyk tylko przywraca pelny ekran"); tap(240, w ? 134 : 252); ok(sp.stan().gra != g, "  drugi dotyk dziala"); tap(240, w ? 134 : 252);
+  }
+  if (pl.ust.widok) tap(390, 28);
+  sp.testBlad(Blad::BRAK); tap(100, 290); czekaj(301000); ok(u.cichyUklad() == 0, "spokojny widok"); sp.gotowa = false; czekaj(301000); ok(u.cichyUklad() == 0, "bez okladki w pamieci uklad zostaje"); SpotifyCommand kn{}; kn.typ = CommandType::NEXT_TRACK; sp.gotowa = true; czekaj(100); ok(u.cichyUklad() == 1, "  a gdy jest, zmienia sie");
+  tap(1, 290); u.testAkcja(0); sp.testBlad(Blad::BRAK); { FakeSpotify *f = &sp; (void)f; } for (int i = 0; i < 9 && sp.stan().podcast; i++) { tap(246, 28); tap(350, 90); czekaj(600); tap(100, 115); czekaj(100); }
+  ok(!sp.stan().podcast && sp.stan().gra, "zwykly utwor gra"); { uint32_t k = 0; while (u.cichyUklad() < 0 && k++ < 40) czekaj(10000); int a = u.cichyUklad(); sp.send(kn); czekaj(100); ok(a >= 0 && u.cichyUklad() >= 0 && u.cichyUklad() != a, "nowy utwor zmienia uklad, przyciski nie wracaja"); }
+  sp.testBlad(Blad::TOKEN); czekaj(60); ok(E(BLAD) && u.cichyUklad() < 0, "blad przerywa spokojny widok"); sp.testBlad(Blad::BRAK); czekaj(60);
+  // zegar co minute w innym miejscu
+  { extern void gdzieNapisy(int &, int &, int &, int &); sp.testGraj(false); u.testAkcja(8); int px = -999, py = 0, zle0 = 0, mx = 999, Mx = 0, my = 999, My = 0, blisko = 0; static int hx[400], hy[400]; for (int i = 0; i < 400; i++) { if (u.zgaszony()) { tap(1, 1); u.testAkcja(8); } int a, b, c, d; gdzieNapisy(a, b, c, d); if (a < 0 || b < 0 || c > 480 || d > 320) zle0++; if (px > -999 && abs(a - px) < 15 && abs(b - py) < 15) blisko++; for (int k = 1; k <= 5 && k <= i; k++) if (abs(a - hx[i - k]) < 12 && abs(b - hy[i - k]) < 12) blisko++; hx[i] = px = a; hy[i] = py = b; if (a < mx) mx = a; if (a > Mx) Mx = a; if (b < my) my = b; if (b > My) My = b; czekaj(60000); }
+    printf("   lewy gorny rog napisow: x %d-%d, y %d-%d\n", mx, Mx, my, My); ok(!zle0, "napisy nigdy nie wychodza za ekran"); ok(!blisko, "kazde miejsce rozne od 5 poprzednich"); ok(Mx - mx > 60 && My - my > 150, "wykorzystane cale wolne miejsce"); tap(1, 1); }
+  // zegar sam gasnie po 30 minutach
+  pl.baza = 1797975000; sp.testBlad(Blad::BRAK); sp.testGraj(false); czekaj(60); if (!E(ODTWARZANIE)) { tap(1, 1); } tap(342, 28); tap(400, 140); int jas = pl.jasnosc; tap(28, 24); tap(246, 28); czekaj(121000); ok(E(ZEGAR) && sp.widac, "zegar przed zgaszeniem");
+  czekaj(29 * 60000 - 2000); ok(E(ZEGAR) && !u.zgaszony() && pl.jasnosc == 20, "po 29 min zegara swieci"); czekaj(62000); ok(u.zgaszony() && pl.jasnosc == 0 && !sp.widac, "po 30 min zgaszony, bez pogody");
+  { std::string a((char *)ek.getBuffer(), 480 * 320 * 2); int zap = pl.zapalen; czekaj(3 * 3600000); ok(!memcmp(a.data(), ek.getBuffer(), a.size()) && pl.zapalen == zap && pl.jasnosc == 0, "3 h zgaszony: zadnego rysowania ani zapalenia"); }
+  bool gr = sp.stan().gra; tap(100, 90); ok(E(ALBUMY) && pl.jasnosc == jas && sp.stan().gra == gr && !u.zgaszony(), "dotyk budzi do albumow i nic nie klika"); czekaj(121000); ok(E(ZEGAR) && sp.widac, "  potem znow zegar i pogoda");
+  czekaj(20 * 60000); tap(100, 90); czekaj(121000); czekaj(20 * 60000); ok(E(ZEGAR) && !u.zgaszony(), "dotyk liczy 30 min od nowa"); czekaj(11 * 60000); ok(u.zgaszony(), "  i gasnie");
+  { SpotifyCommand rp{}; rp.typ = CommandType::SET_REPEAT; rp.wartosc = 1; sp.send(rp); }      // zeby album nie skonczyl sie w trakcie
+  sp.testGraj(true); czekaj(60); ok(E(ODTWARZANIE) && pl.jasnosc == jas && !u.zgaszony(), "muzyka budzi do odtwarzania"); czekaj(3600000); ok(E(ODTWARZANIE) && pl.jasnosc == jas, "gdy gra, nie gasnie przez godzine"); sp.testGraj(false); czekaj(121000); czekaj(1801000); ok(u.zgaszony(), "po zatrzymaniu 2 + 30 min i gasnie");
+  pl.w = StanWifi::BRAK; czekaj(5000); ok(pl.jasnosc == 0, "blad nie zapala ekranu"); tap(1, 1); ok(E(BLAD) && pl.jasnosc == jas, "  widac go po wybudzeniu"); pl.w = StanWifi::POLACZONE; czekaj(60);
+  tap(342, 28); tap(120, 240); czekaj(3600000); sp.testGraj(true); czekaj(5000); ok(u.zgaszony() && pl.jasnosc == 0, "zgaszony recznie: muzyka nie budzi"); tap(1, 1); sp.testGraj(false); ok(!u.zgaszony() && pl.jasnosc == jas, "  a dotyk budzi");
+  czekaj(100); { uint32_t p = 0xFFFFFFFFu - pl.ms; pl.baza = 0; ok(p > 0, "przed przewinieciem licznika"); pl.ms = 0xFFFFFFFFu - 10 * 60000; pl.ms -= pl.ms % 20; ui->tick(pl.ms); tap(1, 1); }
+  auto czekajP = [&](uint32_t t) { for (uint32_t i = 0; i < t / 20; i++) { pl.ms += 20; ui->tick(pl.ms); } };
+  czekajP(121000); ok(E(ZEGAR) && !u.zgaszony(), "przewiniecie millis: zegar"); czekajP(1740000); ok(pl.ms < 0x80000000u && !u.zgaszony(), "  po 29 min swieci"); czekajP(62000); ok(u.zgaszony() && pl.jasnosc == 0, "  po 30 min zgaszony");
+  ok(!pl.zla && pl.spania >= 6, "panel: najpierw gasnie swiatlo, potem panel; swiatlo wraca po narysowaniu calosci");
+  printf("RAZEM %d, ZLE %d\n", razem, zle); return zle != 0;
+}

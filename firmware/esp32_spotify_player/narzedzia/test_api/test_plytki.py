@@ -1,0 +1,70 @@
+# TYLKO TEST, wersja "serwer". python3 test_plytki.py <katalog z jpg> <plik logu>. Uprzedz osobe patrzaca na plytke.
+import atexit, serial, subprocess, sys, time, urllib.request, urllib.parse, urllib.error
+kat, plik = sys.argv[1:3]; log = open(plik, "w"); s = serial.Serial(); s.port = "/dev/ttyUSB0"; s.baudrate = 115200; s.timeout = .05; s.dtr = False; s.rts = False; s.open(); s.rts = True; time.sleep(.1); s.rts = False
+widok1 = False; zle = razem = 0; T0 = time.time()
+def linia():
+    l = s.readline().decode("utf-8", "replace").strip()
+    global widok1
+    if l.startswith("USTAWIENIA;"): widok1 = "widok=1" in l
+    if l: log.write(f"{time.time()-T0:6.1f} {'IP;(ukryty)' if l.startswith('IP;') else l}\n"); log.flush()
+    return l
+def czekaj(t):
+    k = time.time() + t
+    while time.time() < k: linia()
+def cmd(c, t=.5, po="TEST;"):
+    s.write((c + "\n").encode()); k = time.time() + 6; l = ""
+    while time.time() < k and not l.startswith(po): l = linia()
+    czekaj(t); return dict(p.split("=", 1) for p in l.split(";") if "=" in p) if po == "TEST;" else l
+def ok(b, n):
+    global zle, razem; razem += 1; zle += not b; print("OK  " if b else "ZLE ", n, flush=True)
+czekaj(8); ip = cmd("i", 0, "IP;").split(";")[1]; S = subprocess.Popen(["/tmp/test-api/serwer_plytka", ip, kat], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1); atexit.register(S.kill)
+def srv(c): S.stdin.write(c + "\n"); S.stdin.flush(); return S.stdout.readline().strip()
+def http(dane=None, gdzie="setup"):
+    try: r = urllib.request.urlopen(urllib.request.Request(f"http://{ip}/{gdzie}", urllib.parse.urlencode(dane).encode() if dane else None), timeout=5); return r.status, r.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+    except Exception as e: return 0, str(type(e).__name__)
+czekaj(4)
+if widok1: cmd("d 390 28")        # test zaklada widok z okladka; na koncu wraca ten, ktory byl
+czekaj(6); d = cmd("s"); ok(d["utwor"] == "utwor0_0" and d["gra"] == "1" and d["blad"] == "0", f"stan z serwera {d['utwor']}"); ok(srv("ile GET /image/300") == "1", "okladka pobrana raz")
+cmd("d 334 252", 3); d = cmd("s"); ok(d["utwor"] == "utwor0_1", "nastepny"); cmd("d 240 252", 2.5); d = cmd("s"); ok(d["gra"] == "0" and srv("ile /pause") == "1", "pauza"); cmd("d 240 252", 2)
+cmd("d 246 28", 7); ok(srv("ile recently") == "1" and int(srv("ile GET /image/64")) >= 5, "ostatnie albumy z okladkami: " + srv("ile GET /image/64")); cmd("d 350 90", 2.5); cmd("d 100 120", 4); d = cmd("s"); ok(d["ekran"] == "1" and d["utwor"].endswith("_1") and d["gra"] == "1", "utwor z albumu: " + d["utwor"])
+for i in range(25): cmd("d 334 252", 0)
+czekaj(2); srv("status 1 429 5 /me/player?"); czekaj(6); a = int(srv("ile")); cmd("d 334 252", 2); ok(int(srv("ile")) == a, "429: cisza mimo stukania"); k = time.time() + 60
+while time.time() < k and int(srv("ile")) == a: czekaj(1)      # odpytywanie czeka tez na miejsce w limicie 24/min
+ok(int(srv("ile")) > a, "429: wraca po czasie"); ok(int(srv("maks")) <= 30, "najwyzej " + srv("maks") + " na minute")
+srv("grant 1"); srv("status 1 401 - /me/player?"); k = time.time() + 70; d = cmd("s")
+while time.time() < k and d["ekran"] != "7": czekaj(1); d = cmd("s")      # odpytywanie moze czekac na miejsce w limicie
+ok(d["ekran"] == "7" and d["blad"] == "4", "invalid_grant: ekran logowania"); a = srv("ile"); ok(http()[0] == 0, "strona zamknieta, dopoki nikt nie prosi")
+d = cmd("d 100 236", 1.5); d = cmd("s"); kod = d["kod"]; st, tr = http(); ok(d["ekran"] == "10" and len(kod) == 6 and st == 200 and "nowy-token" not in tr and "udawany" not in tr and kod not in tr, "strona dziala, nie pokazuje tokena ani kodu")
+import json; st, tr = http({"kod": "000000" if kod != "000000" else "111111", "token": "x" * 40, "client": "a" * 32}); ok(st == 403, "zly kod odrzucony"); ok(http({"kod": kod, "token": "krotki", "client": "a" * 32})[0] == 400, "zly token odrzucony"); ok(srv("ile") == a, "w tym czasie zadnych zapytan")
+srv("grant 0"); st, tr = http({"kod": kod, "token": " nowy-token-od-strony-1234567890\n", "client": "0123456789abcdef0123456789abcdef"}); ok(st == 200 and "nowy-token" not in tr, "token przyjety"); czekaj(6); d = cmd("s"); ok(d["ekran"] == "1" and d["blad"] == "0" and srv("ostatni") == "1", "dziala dalej z nowym tokenem"); ok(http()[0] == 0, "strona zamknieta po zapisie")
+# miejsce pogody: jasnosc -> "Miejsce pogody"
+cmd("d 342 28", 1); cmd("d 355 240", 2); d = cmd("s"); kod = d["kod"]; st, tr = http(); ok(d["ekran"] == "10" and st == 200 and "Miejsce pogody" in tr and tr.rstrip().endswith("</script>") and kod not in tr, f"strona miejsca kompletna ({len(tr)} znakow)")
+m = {"nazwa": "Test <b>'x' & Łąka", "szer": "50,126", "dl": "21.5"}
+ok(http({**m, "kod": "000000" if kod != "000000" else "111111"}, "miejsce")[0] == 403, "miejsce: zly kod odrzucony"); ok(http({**m, "kod": kod, "szer": "95"}, "miejsce")[0] == 400 and http({**m, "kod": kod, "dl": "abc"}, "miejsce")[0] == 400 and http({**m, "kod": kod, "nazwa": " "}, "miejsce")[0] == 400, "miejsce: zle dane odrzucone")
+st, tr = http({**m, "kod": kod}, "miejsce"); ok(st == 200 and "50.13, 21.50" in tr and "&lt;b>&#39;x&#39; &amp; Łąka" in tr and "<b>'x'" not in tr, "miejsce zapisane i bezpiecznie wypisane"); czekaj(4); d = cmd("s"); ok(d["blad"] == "0" and http()[0] == 0, "po zapisie strona zamknieta, ekran " + d["ekran"])
+if widok1: cmd("d 390 28", 1)
+# zegar i samoczynne gaszenie, skrocone czasy. Ekran jest sciemniony do zera przez caly test, wiec sprawdzany jest stan, nie swiatlo.
+def do(war, ile):
+    k = time.time() + ile; d = cmd("s")
+    while time.time() < k and not war(d): czekaj(1); d = cmd("s")
+    return war(d), d
+srv("gra 0"); do(lambda d: d["gra"] == "0", 40); cmd("n"); cmd("o 4000 8000"); cmd("d 100 310"); w, d = do(lambda d: d["ekran"] == "6", 15); ok(w and d["zgaszony"] == "0" and int(d["pwm"]) > 0, "zegar swieci, pwm " + d["pwm"])
+w, d = do(lambda d: d["zgaszony"] == "1", 15); ok(w and d["ekran"] == "6" and d["pwm"] == "0" and d["spi"] == "1", "zegar zgasl, panel wylaczony, pwm " + d["pwm"]); a = int(srv("ile")); b = int(srv("ile /pause")) + int(srv("ile /play ")); czekaj(45); ok(1 <= int(srv("ile")) - a <= 5, "zgaszony: zapytan przez 45 s " + str(int(srv("ile")) - a))
+cmd("d 240 252", 1); d = cmd("s"); ok(d["ekran"] == "1" and d["zgaszony"] == "0" and d["spi"] == "0" and int(d["pwm"]) > 0 and int(srv("ile /pause")) + int(srv("ile /play ")) == b, "dotyk tylko budzi")
+w, d = do(lambda d: d["zgaszony"] == "1", 25); ok(w, "zgasl drugi raz"); srv("gra 1"); w, d = do(lambda d: d["zgaszony"] == "0", 45); ok(w and d["ekran"] == "1" and d["gra"] == "1" and d["spi"] == "0" and int(d["pwm"]) > 0, "muzyka budzi")
+czekaj(16); d = cmd("s"); ok(d["ekran"] == "1" and d["zgaszony"] == "0", "gdy gra, nie gasnie")
+srv("gra 0"); do(lambda d: d["gra"] == "0", 30); cmd("d 100 310"); cmd("d 342 28", .5); cmd("d 125 240", .5); d = cmd("s"); ok(d["zgaszony"] == "1" and d["ekran"] == "1" and d["spi"] == "1", "zgaszony recznie, panel wylaczony"); srv("gra 1"); w, d = do(lambda d: d["gra"] == "1", 45); czekaj(2); d = cmd("s"); ok(w and d["zgaszony"] == "1" and d["pwm"] == "0", "  muzyka go nie budzi"); cmd("d 100 310", 1); d = cmd("s"); ok(d["zgaszony"] == "0" and d["spi"] == "0" and int(d["pwm"]) > 0, "  a dotyk budzi")
+cmd("u 6000 300000 300000"); w, d = do(lambda d: d["spokoj"] == "1", 15); ok(w and d["ekran"] == "1", "odtwarzanie bez dotyku szarzeje"); cmd("d 100 280", 1); d = cmd("s"); ok(d["spokoj"] == "0", "  dotyk przywraca kolory"); do(lambda d: d["spokoj"] == "1", 15); cmd("d 334 252", 3); d = cmd("s"); ok(d["spokoj"] == "0", "  nowy utwor tez"); 
+# spokojny widok bez przyciskow: 3 s szarzenie, 6 s bez przyciskow, uklad co 5 s
+for widok in range(2):
+    cmd("u 3000 6000 5000"); cmd("d 100 290"); w, d = do(lambda d: d["uklad"] != "-1", 15); ok(w and d["ekran"] == "1", f"widok {widok + 1}: spokojny, wolne {d['wolne']}"); a = int(srv("ile GET /image")); ukl = set(); wol = []
+    for i in range(14): czekaj(1.5); d = cmd("s"); ukl.add(d["uklad"]); wol.append(int(d["wolne"]))
+    ok(len(ukl) == (4 if widok else 2) and "-1" not in ukl, "  uklady " + str(sorted(ukl))); ok(int(srv("ile GET /image")) == a, "  bez ponownego pobierania okladki"); ok(max(wol) - min(wol) < 6000, f"  wolna pamiec {min(wol)}-{max(wol)}")
+    b = int(srv("ile /pause")) + int(srv("ile /play ")); x = "d 240 134" if widok else "d 240 252"; cmd("u 3000 60000 5000"); cmd(x, 1.5); d = cmd("s"); ok(d["uklad"] == "-1" and int(srv("ile /pause")) + int(srv("ile /play ")) == b, "  pierwszy dotyk tylko przywraca przyciski"); cmd(x, 2.5); ok(int(srv("ile /pause")) + int(srv("ile /play ")) == b + 1, "  drugi dziala"); cmd(x, 2.5)
+    cmd("d 390 28", 1)
+cmd("u 120000 300000 300000")
+for i in range(12): cmd("d 342 28", .3); cmd("d 125 240", .05); cmd("d 100 310", .05)
+czekaj(2); d = cmd("s"); ok(d["zgaszony"] == "0" and d["spi"] == "0" and int(d["pwm"]) > 0, "12 szybkich zgaszen i wybudzen")
+cmd("n")
+czekaj(8); print(f"RAZEM {razem}, ZLE {zle}"); S.kill()
