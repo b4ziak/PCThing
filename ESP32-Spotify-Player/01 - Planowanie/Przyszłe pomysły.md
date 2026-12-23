@@ -151,3 +151,48 @@ Pamięć: poniżej 1 KB (szacunek). Nakład pracy: średni, bo trzeba dodać czy
 ### Bez dodatkowych części
 
 Przyciski głośności „−” i „+” na ekranie. Wysyłanie i pasek są takie same, więc można zacząć od nich, a enkoder podpiąć później.
+
+## Ekran z tekstem piosenki
+
+Ekran „Tekst” w stylu karaoke: tekst przewija się razem z muzyką. Pomysł zapisany 23.12.2026, nic z niego nie jest zrobione. Nakład pracy: średni, bez zakupów.
+
+### Wygląd
+
+- Aktualna linijka duża i jasna, poprzednia i następna przygaszone. Podświetla się cała linijka, nie pojedyncze słowa.
+- Godzina i pasek postępu małe.
+- Gdy tekstu nie ma: „Brak tekstu”. Gdy utwór jest bez słów: „Utwór instrumentalny”.
+- Długie linijki łamią się na dwa wiersze. Czcionka musi mieć polskie litery, a znak spoza niej potrzebuje zamiennika.
+- Linijki same się zmieniają, więc ślady na panelu są mniej groźne, ale godzina i pasek nadal muszą zmieniać miejsce.
+
+### Skąd wziąć tekst
+
+Lista zapytań Spotify dla aplikacji Personal nie ma tekstów piosenek. Darmowa baza [LRCLIB](https://lrclib.net/docs) nie wymaga klucza. Sprawdzone w jej dokumentacji 23.12.2026:
+
+| Co | Jak |
+|---|---|
+| Zapytanie | `GET /api/get` z `track_name` i `artist_name`; zalecane też `album_name` i `duration` w sekundach (dopasowanie do 2 s) |
+| Brak tekstu | `404` |
+| Druga próba | `GET /api/search` zwraca do 20 pełnych wyników, za dużo dla płytki; lżejsze jest `/api/v2/search` (beta, bez tekstów), a potem `/api/get/{id}` |
+| Pola | `syncedLyrics` (linijki z czasem), `plainLyrics` (sam tekst), `instrumental`, `hasWordSync` |
+| Limit | ok. 45 zapytań na minutę bez przedstawienia się, ok. 90 z nazwą programu; może się zmienić |
+| `429` i `503` | odczekać tyle, ile podaje `Retry-After`, i trochę dłużej |
+
+**Niesprawdzone:** warunki i licencja samych tekstów (dokumentacja ich nie podaje), ile jest polskich piosenek i czy czasy pojedynczych słów do czegoś się nadają.
+
+**Prywatność:** LRCLIB dostaje tytuł, wykonawcę i długość utworu. Dokumentacja wymaga w `User-Agent` nazwy programu, wersji i adresu strony albo e-maila. Dać neutralną nazwę i najwyżej adres repozytorium, bez e-maila.
+
+### Pamięć
+
+- Jedno zapytanie na utwór, tym samym jednym połączeniem co reszta, dopiero po pobraniu okładki.
+- Z odpowiedzi czytać w locie tylko `syncedLyrics`. Tekst piosenki to kilka KB, ale odpowiedź zawiera go kilka razy (`plainLyrics`, `lyricsfile`).
+- Gotowy tekst zapisać w nieużywanej części pamięci na pliki (0,9 MB), a w RAM trzymać tylko kilka linijek wokół aktualnej i mały spis czasów. Ograniczyć liczbę i łączny rozmiar plików.
+- Szacunek, nie pomiar: 2–4 KB RAM podczas pokazywania. Dziś w najcięższym teście zostaje najmniej 21,9 KB. Szyfrowane połączenie z drugim serwerem trzeba zmierzyć osobno.
+
+### Zgranie z muzyką
+
+- Program pyta Spotify co 5 s. Pomiędzy zapytaniami miejsce w utworze = ostatnie `progress_ms` + czas od odpowiedzi, z poprawką o mniej więcej połowę czasu zapytania.
+- Małe różnice wyrównywać powoli, a powyżej ok. 1,5 s przeskoczyć od razu (przewinięcie albo nowy utwór). Na pauzie tekst stoi.
+- W ustawieniach ręczna poprawka od −2 do +2 s.
+- Przewinięcie na telefonie program zauważy dopiero przy następnym zapytaniu, czyli do ok. 5 s później.
+
+Do testów i notatek używać tylko wymyślonych linijek, nigdy prawdziwych tekstów piosenek.
