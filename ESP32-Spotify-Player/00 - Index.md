@@ -1,7 +1,7 @@
 ---
 title: ESP32 Spotify Player - Index
 created: 2026-12-21
-updated: 2026-12-22
+updated: 2026-12-23
 status: w-trakcie
 tags:
   - esp32
@@ -35,6 +35,7 @@ Kod trzymamy poza vaultem, w `D:\Projects\Arduino\Spotify-player\firmware\` (pro
 - [[Plan działania]] — pełny roadmap projektu (Etap 0 → Etap 4) i kryteria ukończenia
 - [[Decyzje i architektura]] — założenia projektu, podjęte decyzje i punkty otwarte
 - [[Dziennik prac]] — chronologiczny zapis postępów, testów i zmian
+- [[Przyszłe pomysły]] — odłożone na później: ekrany z korektorem, enkoder do głośności
 
 ### Sprzęt (Hardware)
 - [[Sprzęt i schemat połączeń]] — lista części (BOM), pinout ESP32, schematy i zasilanie
