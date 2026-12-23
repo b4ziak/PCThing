@@ -7,7 +7,7 @@
 #include "Rysowanie.h"
 #include "WidokiOdtwarzania.h"
 
-enum class Ekran : uint8_t { START, ODTWARZANIE, ALBUMY, UTWORY, URZADZENIA, JASNOSC, ZEGAR, BLAD, WIFI, TEST, LOGOWANIE, WIDOKI };
+enum class Ekran : uint8_t { START, ODTWARZANIE, ALBUMY, UTWORY, URZADZENIA, JASNOSC, ZEGAR, BLAD, WIFI, TEST, LOGOWANIE, WIDOKI, USTAWIENIA };
 enum class Gest : uint8_t { DOTKNIECIE, RUCH, PUSZCZENIE };
 
 class DisplayManager : private KontekstWidoku {
@@ -20,6 +20,7 @@ public:
   Ekran aktualny() const { return e; }
   bool zgaszony() const { return zgas || uspiony; }
   bool spokojny() const { return spokoj; }
+  const Ustawienia &ustawienia() const { return ust; }
   int idWidoku() const { return wid->id; }
   int cichyUklad() const { return cichy ? uklad : -1; }        // -1: zwykly widok
   int ileAlbumow() const { return nAlb; }
@@ -45,13 +46,14 @@ private:
   void dotOdtwarzanie(int x, int y);
   void suwak(int x);
   int stronMenu() const; Obszar poleWidoku(int i) const; void wybierzWidok(const Widok &w); void sprawdzMenu();
+  int stronUstawien() const; Obszar poleUstawienia(int i) const; void rysUstawienia(Plotno &p);
   void strzalki(Plotno &p, bool gora, bool dol, int od, int kon, int n);
   void tickOdtwarzanie();
   void sprawdzBledy(); void sprawdzZegar(); void zegar(bool calosc);
   void podswietl(); void budz(); void malujBezOkladki(); uint32_t minutaZegara(); void nastepnyUklad(); uint32_t ruchCichego() const;
   void scalAlbumy(); void dodajAlbum(AlbumSummary a, bool swiezy); 
 
-  lgfx::LovyanGFX &ekran; const Widok *wid = &widokNr(0); int stronaMenu = 0;
+  lgfx::LovyanGFX &ekran; const Widok *wid = &widokNr(0); int stronaMenu = 0, stronaUst = 0;
   Ustawienia ust{80, 0};
   Ekran e = Ekran::START, poprzedni = Ekran::ODTWARZANIE;
   uint32_t aktywnosc = 0, startMs = 0, zegarMin = ~0u, zegarOd = 0, minuta = 0;

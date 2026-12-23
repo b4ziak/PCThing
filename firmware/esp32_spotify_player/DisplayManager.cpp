@@ -2,15 +2,17 @@
 #include <math.h>
 #include <stdio.h>
 #include "EkranZegara.h"
+#include "TabelaUstawien.h"
 
 
 static const Obszar MALY_ZEGAR = {410, 14, 64, 28};      // prawy gorny rog, na kazdym ekranie tak samo
 // ---------- uklad list ----------
 static const Obszar WSTECZ = {0, 0, 64, 48};
 static Obszar poleAlbumu(int i) { return {10 + (i % 2) * 234, 48 + (i / 2) * 80, 226, 76}; }
-static const int WIERSZE = 5, NA_STRONIE = 6;
+static const int WIERSZE = 5, NA_STRONIE = 6, WIERSZE_UST = 4;
 static Obszar poleWiersza(int i, int w) { return {10, 50 + i * 47, w, 45}; }
 static const Obszar STRZ_GORA = {420, 50, 56, 114}, STRZ_DOL = {420, 170, 56, 114}, GRAJ_ALBUM = {356, 0, 54, 48};
+static const Obszar ZEBATKA = {350, 0, 52, 47};      // mala szara ikona, pole dotyku wieksze
 static const Obszar SUWAK = {40, 120, 400, 40}, WYGAS = {20, 214, 210, 52}, MIEJSCE = {250, 214, 210, 52};
 
 // ---------- przejscia ----------
@@ -36,7 +38,7 @@ void DisplayManager::idz(Ekran n) {
   sp.zegarWidoczny(e == Ekran::ZEGAR);
   podswietl();
 }
-void DisplayManager::zegar(bool calosc) { Pogoda p; bool jest = sp.pogoda(p); werPog = sp.wersjaPogody(); zegarMin = minutaZegara(); rysujZegar(ekran, teraz, pl.sekundy(), pl.miejsce(), jest ? &p : nullptr, jest && sp.bladUdawany(), calosc); }
+void DisplayManager::zegar(bool calosc) { Pogoda p; bool jest = sp.pogoda(p); werPog = sp.wersjaPogody(); zegarMin = minutaZegara(); rysujZegar(ekran, teraz, pl.sekundy(), pl.miejsce(), jest ? &p : nullptr, jest && sp.bladUdawany(), calosc, ust.ruch); }
 uint32_t DisplayManager::minutaZegara() { uint32_t s = pl.sekundy(); return (s ? s : teraz / 1000) / 60; }
 void DisplayManager::budz() { if (spi && !zgas && !uspiony) { spi = false; pl.panelBudz(); } }
 void DisplayManager::podswietl() {
@@ -121,7 +123,10 @@ void DisplayManager::sprawdzZegar() {
     if (sp.wersjaPogody() != werPog || minutaZegara() != zegarMin) zegar(false); else animujZegar(ekran, teraz);
     return;
   }
-  if (!zgas && !sp.stan().gra && teraz - aktywnosc >= limit) { poprzedni = e == Ekran::WIDOKI ? Ekran::ODTWARZANIE : e; idz(Ekran::ZEGAR); }
+  if (zgas || sp.stan().gra || teraz - aktywnosc < (ust.wygaszacz ? limit : limitZgas)) return;
+  poprzedni = e == Ekran::WIDOKI || e == Ekran::USTAWIENIA ? Ekran::ODTWARZANIE : e;
+  if (ust.wygaszacz) { idz(Ekran::ZEGAR); return; }
+  e = Ekran::ZEGAR; uspiony = true; spokoj = cichy = false; podswietl();      // bez wygaszacza: od razu stan "zegar zgasl", samego zegara nikt nie zobaczy
 }
 void DisplayManager::sprawdzMenu() {      // zostawione menu samo wraca do odtwarzania, zeby nie stalo w miejscu
 #if TRYB_TESTOWY
@@ -129,7 +134,8 @@ void DisplayManager::sprawdzMenu() {      // zostawione menu samo wraca do odtwa
 #else
   uint32_t limit = MENU_PO_MS;
 #endif
-  if (e != Ekran::WIDOKI || teraz - dotykOd < limit) return;
+  bool lista = e == Ekran::ALBUMY || e == Ekran::UTWORY || e == Ekran::URZADZENIA || e == Ekran::JASNOSC;      // bez wygaszacza nic innego by ich nie zaslonilo
+  if (!(e == Ekran::WIDOKI || e == Ekran::USTAWIENIA || (lista && !ust.wygaszacz)) || teraz - dotykOd < limit) return;
   uint32_t a = aktywnosc; idz(Ekran::ODTWARZANIE); aktywnosc = a;      // zegar liczy dalej od ostatniego dotyku albo muzyki
 }
 uint32_t DisplayManager::ruchCichego() const {
@@ -139,7 +145,7 @@ uint32_t DisplayManager::ruchCichego() const {
   return CICHY_RUCH_MS;
 #endif
 }
-void DisplayManager::nastepnyUklad() { uklad = (uklad + 1) % wid->ileCichych; ukladOd = teraz; }
+void DisplayManager::nastepnyUklad() { if (ust.ruch) uklad = (uklad + 1) % wid->ileCichych; ukladOd = teraz; }
 void DisplayManager::tickOdtwarzanie() {
   if (zgas) return;
   const PlayerState &s = sp.stan();
@@ -154,8 +160,8 @@ void DisplayManager::tickOdtwarzanie() {
   uint32_t limit = SPOKOJ_PO_MS, limitC = CICHY_PO_MS;
 #endif
   if (cichy) {      // okladki nie ma w pamieci: uklad zmieni sie dopiero z nastepnym utworem
-    if (teraz - ukladOd >= ruchCichego() && (!wid->okladka || sp.okladkaGotowa(s.album.okladka))) { nastepnyUklad(); maluj(CALY); return; }
-  } else if (s.gra && s.jestUtwor && teraz - dotykOd >= limitC) { cichy = true; spokoj = false; uklad = 0; ukladOd = teraz; maluj(CALY); return; }
+    if (ust.ruch && teraz - ukladOd >= ruchCichego() && (!wid->okladka || sp.okladkaGotowa(s.album.okladka))) { nastepnyUklad(); maluj(CALY); return; }
+  } else if (((s.gra && s.jestUtwor) || !ust.wygaszacz) && teraz - dotykOd >= limitC) { cichy = true; spokoj = false; uklad = 0; ukladOd = teraz; maluj(CALY); return; }
   else if (!spokoj && teraz - jasnyOd >= limit) { spokoj = true; malujBezOkladki(); }
   PlayerState bylo = pok; pok = s; wid->odswiez(*this, bylo);
 }
@@ -164,7 +170,9 @@ void DisplayManager::tickOdtwarzanie() {
 int DisplayManager::stronMenu() const { return (ileWidokow() + NA_STRONIE - 1) / NA_STRONIE; }
 Obszar DisplayManager::poleWidoku(int i) const { if (stronMenu() < 2) return poleAlbumu(i); return {10 + (i % 2) * 204, 48 + (i / 2) * 80, 198, 76}; }      // ze strzalkami kafelki sa wezsze
 void DisplayManager::rysWidoki(Plotno &p) {
-  naglowek(p, "Wybierz ekran", 340);
+  naglowek(p, "Wybierz ekran", 280);
+  int zx = ZEBATKA.x + ZEBATKA.w / 2, zy = ZEBATKA.y + ZEBATKA.h / 2; for (int i = 0; i < 8; i++) p.kolo(zx + (int)lroundf(9 * cosf(i * 0.7854f)), zy + (int)lroundf(9 * sinf(i * 0.7854f)), 2, 0x6A6A6A);
+  p.kolo(zx, zy, 8, 0x6A6A6A); p.kolo(zx, zy, 3, TLO);
   int n = ileWidokow(), od = stronaMenu * NA_STRONIE;
   for (int i = 0; i < NA_STRONIE && od + i < n; i++) {
     const Widok &w = widokNr(od + i); Obszar o = poleWidoku(i); bool ten = &w == wid;
@@ -173,6 +181,20 @@ void DisplayManager::rysWidoki(Plotno &p) {
     p.tekst(Czcionka::TEKST, w.tytul, o.x + 114, o.y + 44, ten ? ZIELONY : BIALY, Rowno::LEWO, o.w - 120);
   }
   if (stronMenu() > 1) strzalki(p, stronaMenu > 0, stronaMenu + 1 < stronMenu(), od + 1, od + NA_STRONIE < n ? od + NA_STRONIE : n, n);
+}
+// ---------- ustawienia ----------
+int DisplayManager::stronUstawien() const { return (ileUstawien() + WIERSZE_UST - 1) / WIERSZE_UST; }
+Obszar DisplayManager::poleUstawienia(int i) const { return {10, 50 + i * 60, stronUstawien() > 1 ? 402 : 460, 56}; }
+void DisplayManager::rysUstawienia(Plotno &p) {
+  naglowek(p, "Ustawienia", 340);
+  int n = ileUstawien(), od = stronaUst * WIERSZE_UST;
+  for (int i = 0; i < WIERSZE_UST && od + i < n; i++) {
+    const WierszUstawien &w = ustawienieNr(od + i); Obszar o = poleUstawienia(i); bool wl = w.daj(ust); int x = o.x + o.w - 64, y = o.y + 15;
+    p.ramka(o.x, o.y, o.w, o.h, 6, KARTA);
+    p.tekst(Czcionka::TEKST, w.tytul, o.x + 14, o.y + 24, BIALY, Rowno::LEWO, o.w - 92); p.tekst(Czcionka::MALA, wl ? w.opisWl : w.opisWyl, o.x + 14, o.y + 45, SZARY, Rowno::LEWO, o.w - 92);
+    p.ramka(x, y, 48, 26, 13, wl ? ZIELONY : CIEMNY); p.kolo(wl ? x + 35 : x + 12, y + 13, 9, BIALY);
+  }
+  if (stronUstawien() > 1) strzalki(p, stronaUst > 0, stronaUst + 1 < stronUstawien(), od + 1, od + WIERSZE_UST < n ? od + WIERSZE_UST : n, n);
 }
 void DisplayManager::wybierzWidok(const Widok &w) {
   if (&w != wid) { if (wid->koniec) wid->koniec(); wid = &w; if (wid->start) wid->start(); }
@@ -218,6 +240,7 @@ void DisplayManager::tresc(Plotno &p) {
     case Ekran::WIFI: rysWifi(p); break;
     case Ekran::LOGOWANIE: rysLogowanie(p); break;
     case Ekran::WIDOKI: rysWidoki(p); break;
+    case Ekran::USTAWIENIA: rysUstawienia(p); break;
     case Ekran::TEST: rysTest(p); break;
     default: break;
   }
@@ -352,7 +375,7 @@ void DisplayManager::suwak(int x) {
   ust.jasnosc = j; jasnoscZmieniona = true; podswietl(); maluj({20, 66, 440, 92});
 }
 void DisplayManager::dotkniecie(int x, int y) {
-  if (e != Ekran::ODTWARZANIE && e != Ekran::BLAD && e != Ekran::WIFI && e != Ekran::LOGOWANIE && e != Ekran::START && wObszarze(WSTECZ, x, y)) { idz(e == Ekran::UTWORY ? Ekran::ALBUMY : blad != Blad::BRAK && !bladDrobny(blad) ? Ekran::BLAD : Ekran::ODTWARZANIE); return; }
+  if (e != Ekran::ODTWARZANIE && e != Ekran::BLAD && e != Ekran::WIFI && e != Ekran::LOGOWANIE && e != Ekran::START && wObszarze(WSTECZ, x, y)) { idz(e == Ekran::UTWORY ? Ekran::ALBUMY : e == Ekran::USTAWIENIA ? Ekran::WIDOKI : blad != Blad::BRAK && !bladDrobny(blad) ? Ekran::BLAD : Ekran::ODTWARZANIE); return; }
   switch (e) {
     case Ekran::ODTWARZANIE: dotOdtwarzanie(x, y); break;
     case Ekran::ALBUMY:
@@ -367,7 +390,13 @@ void DisplayManager::dotkniecie(int x, int y) {
       for (int i = 0; i < WIERSZE; i++) if (wObszarze(poleWiersza(i, 402), x, y) && sp.utwor(strona * WIERSZE + i, t)) { wyslij(CommandType::PLAY_ALBUM_TRACK, 0, wybrany.id, t.id); idz(Ekran::ODTWARZANIE); return; }
       break;
     }
+    case Ekran::USTAWIENIA:
+      if (stronUstawien() > 1 && wObszarze(STRZ_GORA, x, y)) { if (stronaUst > 0) { stronaUst--; maluj(CALY); } return; }
+      if (stronUstawien() > 1 && wObszarze(STRZ_DOL, x, y)) { if (stronaUst + 1 < stronUstawien()) { stronaUst++; maluj(CALY); } return; }
+      for (int i = 0; i < WIERSZE_UST; i++) if (stronaUst * WIERSZE_UST + i < ileUstawien() && wObszarze(poleUstawienia(i), x, y)) { auto &w = ustawienieNr(stronaUst * WIERSZE_UST + i); w.ustaw(ust, !w.daj(ust)); pl.zapiszUstawienia(ust); maluj(poleUstawienia(i)); return; }
+      break;
     case Ekran::WIDOKI:
+      if (wObszarze(ZEBATKA, x, y)) { stronaUst = 0; idz(Ekran::USTAWIENIA); return; }
       if (stronMenu() > 1 && wObszarze(STRZ_GORA, x, y)) { if (stronaMenu > 0) { stronaMenu--; maluj(CALY); } return; }
       if (stronMenu() > 1 && wObszarze(STRZ_DOL, x, y)) { if (stronaMenu + 1 < stronMenu()) { stronaMenu++; maluj(CALY); } return; }
       for (int i = 0; i < NA_STRONIE; i++) if (stronaMenu * NA_STRONIE + i < ileWidokow() && wObszarze(poleWidoku(i), x, y)) { wybierzWidok(widokNr(stronaMenu * NA_STRONIE + i)); return; }

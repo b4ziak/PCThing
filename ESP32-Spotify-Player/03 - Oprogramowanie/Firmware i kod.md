@@ -43,6 +43,7 @@ firmware/esp32_spotify_player/
 ├── EkranZegara.h / .cpp        ← zegar z przyciemnionym krajobrazem (ScenaZegara.h)
 ├── Platforma.h                 ← to, czego ekrany potrzebują od płytki; pozwala testować je na komputerze (narzedzia/podglad)
 ├── WidokiOdtwarzania.h / .cpp  ← ekrany odtwarzania do wyboru w menu, tabela `WIDOKI`
+├── TabelaUstawien.h / .cpp     ← wiersze ekranu „Ustawienia”, używane też przy zapisie
 ├── DisplayManager.h / .cpp     ← wszystkie ekrany i przejścia między nimi, inteligentne Previous (Core 1)
 └── InputManager.h / .cpp       ← filtrowanie dotyku i kalibracja; w v2: łatwe dopięcie fizycznych przycisków i enkodera EC11 na tych samych `SpotifyCommand`
 ```
@@ -116,6 +117,14 @@ Cały ekran to jeden wpis w tabeli `WIDOKI` na końcu `WidokiOdtwarzania.cpp`. M
 
 Reszta programu nie sprawdza, który ekran jest wybrany. Nieznany numer w pamięci oznacza „Okładkę”. Numery 0 i 1 są takie same jak w zapisie sprzed menu, więc stary wybór pasuje bez przeliczania.
 
+### Jak dodać ustawienie
+
+1. W `AppTypes.h` dopisz pole do `struct Ustawienia`, razem z wartością domyślną.
+2. W `TabelaUstawien.cpp` dopisz wiersz: klucz, tytuł, opis dla „włączone” i „wyłączone”, rodzaj i `POLE(nazwa pola)`.
+3. Użyj `ust.nazwa_pola` tam, gdzie ma działać.
+
+Ekran, zapis i odczyt korzystają z tej samej tabeli. Klucz ma najwyżej 13 znaków i nie wolno go potem zmieniać. Gdy w pamięci płytki nie ma zapisu, zostaje wartość domyślna. Jedyny rodzaj to na razie przełącznik. Powyżej 4 wierszy pojawiają się strzałki.
+
 ### Pogoda w zegarze
 
 - `SpotifyWorker` pobiera ją tym samym jedynym połączeniem co Spotify i tylko wtedy, gdy nic innego nie czeka. Ma własny limit (4 na minutę), a `429` z Open-Meteo nie zatrzymuje Spotify.
@@ -182,6 +191,9 @@ stateDiagram-v2
     Odtwarzanie --> Jasnosc: Ikona jasności
     Odtwarzanie --> MenuEkranow: Ikona kafelków
     MenuEkranow --> Odtwarzanie: Wybór, wstecz lub 2 min
+    MenuEkranow --> Ustawienia: Zębatka
+    Ustawienia --> MenuEkranow: Wstecz
+    Ustawienia --> Odtwarzanie: 2 min
 
     Odtwarzanie --> Zegar: 2 min bez muzyki i dotykania
     Zegar --> Odtwarzanie: Dotknięcie lub start muzyki
@@ -194,7 +206,7 @@ stateDiagram-v2
     Blad --> Odtwarzanie: Błąd minął
 ```
 
-Zegar włącza się z każdego ekranu i po dotknięciu wraca do tego, który był przed nim. Zawartość i zasady każdego ekranu opisuje notatka [[Ekrany i interfejs]].
+Zegar włącza się z każdego ekranu i po dotknięciu wraca do tego, który był przed nim (z menu ekranów i ustawień: do odtwarzania). Można go wyłączyć w ustawieniach. Zawartość i zasady każdego ekranu opisuje notatka [[Ekrany i interfejs]].
 
 ---
 

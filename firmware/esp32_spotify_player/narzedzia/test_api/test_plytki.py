@@ -76,10 +76,26 @@ cmd("e 7 60000"); p1 = pam(); widok(2); d = cmd("s"); ok(d["widok"] == "200", f"
 for i in range(20): cmd("d 390 28", 0); cmd("d 448 100", 0); cmd(f"d {300 if i % 2 else 60} {90 if i % 3 else 170}", 0)
 widok(0); cmd("d 448 100", 0) if cmd("s", 0)["ekran"] == "11" else None; cmd("d 60 90"); czekaj(3)
 d = cmd("s"); ok(d["ekran"] == "1", f"20 szybkich zmian ekranu, wolne/blok {pam()}")
+# ustawienia: wygaszacz i przesuwanie
+def ustaw(wyg, ruch):
+    cmd("d 1 310", .1); cmd("d 390 28", .1); cmd("d 376 24", .1); d = cmd("s", 0); jest = d["ekran"] == "12"
+    if d["wyg"] != str(wyg): cmd("d 430 78", .1)
+    if d["ruch"] != str(ruch): cmd("d 60 138", .1)
+    p = pam(); cmd("d 28 24", .1); cmd("d 28 24", .1); d = cmd("s"); return jest and d["ekran"] == "1" and d["wyg"] == str(wyg) and d["ruch"] == str(ruch), p
+cmd("e 0 4000"); cmd("d 390 28"); cmd("d 376 24"); d = cmd("s"); w, d = do(lambda d: d["ekran"] == "1", 12); ok(w, "zostawione ustawienia same wracaja"); cmd("e 0 60000")
+srv("gra 0"); do(lambda d: d["gra"] == "0", 40)
+for wyg in (1, 0):
+    for ruch in (1, 0):
+        cmd("o 600000 600000"); cmd("u 3000 6000 4000"); b, p = ustaw(wyg, ruch); ok(b, f"[wygaszacz {wyg}, ruch {ruch}] ustawione, wolne/blok w ustawieniach {p}"); cmd("o 9000 9000" if wyg else "o 9000 22000"); cmd("d 100 310", 0); ekr = set(); ukl = set(); T = time.time(); d = cmd("s", 0)
+        while time.time() < T + 40 and d["zgaszony"] == "0": ekr.add(d["ekran"]); ukl.add(d["uklad"]); czekaj(.7); d = cmd("s", 0)
+        t = time.time() - T; dobrze = d["zgaszony"] == "1" and d["pwm"] == "0" and d["spi"] == "1" and ("6" in ekr if wyg else ekr == {"1"} and 19 < t < 27 and ukl >= {"-1", "0"} and (len(ukl) > 2) == bool(ruch)); ok(dobrze, f"  pauza: zgasl po {t:.0f} s, ekrany {sorted(ekr)}, uklady {sorted(ukl)}")
+        if wyg == ruch: cmd("d 240 252", 1); d = cmd("s"); ok(d["zgaszony"] == "0" and d["ekran"] == "1" and d["gra"] == "0" and int(d["pwm"]) > 0, "  dotyk tylko budzi")
+        else: srv("gra 1"); w, d = do(lambda d: d["zgaszony"] == "0", 50); ok(w and d["ekran"] == "1" and d["gra"] == "1" and int(d["pwm"]) > 0, "  muzyka budzi"); srv("gra 0"); do(lambda d: d["gra"] == "0", 40)
+cmd("o 600000 600000"); cmd("u 120000 300000 300000"); srv("gra 1"); do(lambda d: d["gra"] == "1", 50)
 def restart():
     global ust; ust = ""; s.rts = True; time.sleep(.1); s.rts = False; k = time.time() + 15
     while time.time() < k and not ust: ust = next((l for l in [linia()] if l.startswith("USTAWIENIA;")), "")
     czekaj(7); return ust, cmd("s")["widok"]
 for zap, jest in ((1, "1"), (77, "0"), (200, "0"), (0, "0")): cmd(f"w {zap}"); u, d = restart(); ok(f"widok={zap};" in u and d == jest, f"po restarcie zapisane {zap}, wybrany ekran {d}")
-widok(1); u, d = restart(); ok("widok=1;" in u and d == "1", "wybor z menu przetrwal restart"); widok(0)
+widok(1); ustaw(0, 1); u, d = restart(); ok("widok=1;" in u and d == "1" and "wygaszacz=0;ruch=1" in u, "wybor z menu i ustawienia przetrwaly restart"); ustaw(1, 0); u, d = restart(); ok("wygaszacz=1;ruch=0" in u, "  drugie ustawienie tez"); ustaw(1, 1); u, d = restart(); ok("wygaszacz=1;ruch=1" in u, "  i z powrotem"); widok(0)
 czekaj(8); print(f"RAZEM {razem}, ZLE {zle}"); S.kill()

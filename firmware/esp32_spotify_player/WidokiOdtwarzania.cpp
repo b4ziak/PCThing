@@ -67,9 +67,10 @@ template <const Uklad &U> static void rysuj(KontekstWidoku &k, Plotno &p) {
 }
 template <const Uklad &U> static void rysujCichy(KontekstWidoku &k, Plotno &p) {
   const PlayerState &s = k.sp.stan(); auto &c = U.ciche[k.uklad]; const uint32_t J = 0x969696, S = 0x707070;
-  if (U.okladka) { p.tlo(mieszajKolory(0x000000, k.sp.kolorOkladki(s.album.okladka), 0.28f), 0x060606); p.ramka(c.ox, c.oy, 200, 200, 0, KARTA); } else p.tlo(TLO, TLO);
-  p.tekstPrzesuwany(Czcionka::TYTUL, s.tytul, c.x, c.tytul, U.cichySzer, k.przT, J); p.tekstPrzesuwany(Czcionka::TEKST, s.wykonawca, c.x, c.tytul + 30, U.cichySzer, k.przW, S);
+  if (U.okladka && s.jestUtwor) { p.tlo(mieszajKolory(0x000000, k.sp.kolorOkladki(s.album.okladka), 0.28f), 0x060606); p.ramka(c.ox, c.oy, 200, 200, 0, KARTA); } else p.tlo(TLO, TLO);
+  p.tekstPrzesuwany(Czcionka::TYTUL, s.jestUtwor ? s.tytul : "Nic nie gra", c.x, c.tytul, U.cichySzer, k.przT, J); p.tekstPrzesuwany(Czcionka::TEKST, s.wykonawca, c.x, c.tytul + 30, U.cichySzer, k.przW, S);
   char t[16]; time_t g = k.pl.sekundy(); if (g) { struct tm l; localtime_r(&g, &l); snprintf(t, sizeof t, "%02d:%02d", l.tm_hour, l.tm_min); p.tekst(Czcionka::TYTUL, t, c.x, c.godzina, J); }
+  if (!s.jestUtwor) return;
   k.pokSek = s.postepMs / 1000; czas(t, sizeof t, s.postepMs); p.tekst(Czcionka::MALA, t, c.px, c.pasek + 5, S); czas(t, sizeof t, s.dlugoscMs); p.tekst(Czcionka::MALA, t, c.px + c.psz, c.pasek + 5, S, Rowno::PRAWO);
   int x0 = c.px + 54, sz = c.psz - 108, f = s.dlugoscMs ? (int)((uint64_t)sz * s.postepMs / s.dlugoscMs) : 0; if (f > sz) f = sz;
   p.ramka(x0, c.pasek - 2, sz, 5, 2, 0x383838); if (f >= 5) p.ramka(x0, c.pasek - 2, f, 5, 2, 0x158F42);

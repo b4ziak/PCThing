@@ -26,6 +26,7 @@ public:
   uint32_t wersjaPogody() const override { return nrPogody; }
   void testPodcast();
   void testGrajZa(uint32_t ms) { grajOd = teraz + ms; }
+  void testBezUtworu() { s = PlayerState{}; }
   void testGraj(bool g) { s.gra = g; ostatni = teraz; }
 private:
   void ustaw(int album, int utwor);

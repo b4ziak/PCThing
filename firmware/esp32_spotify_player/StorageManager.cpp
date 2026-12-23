@@ -2,10 +2,11 @@
 #include <Preferences.h>
 static const char *NVS = "spotify";
 #include "AppConfig.h"
+#include "TabelaUstawien.h"
 #if ZRODLO_TESTOWE || TEST_SERWER        // zmyslone dane trzymane osobno, zeby nie zmieszaly sie z prawdziwymi
-static const char *K_ALBUMY = "albumy_test", *K_TOKEN = "refresh_test", *K_CLIENT = "client_test", *K_BLOK = "cisza_test", *K_MIEJSCE = "miejsce_test", *K_WIDOK = "widok_test";
+static const char *K_ALBUMY = "albumy_test", *K_TOKEN = "refresh_test", *K_CLIENT = "client_test", *K_BLOK = "cisza_test", *K_MIEJSCE = "miejsce_test", *K_WIDOK = "widok_test", *PRZED = "t_";
 #else
-static const char *K_ALBUMY = "albumy", *K_TOKEN = "sp_refresh", *K_CLIENT = "sp_client", *K_BLOK = "sp_cisza", *K_MIEJSCE = "miejsce", *K_WIDOK = "widok";      // "widok" ma od poczatku 0 i 1, takie same jak numery w tabeli WIDOKI
+static const char *K_ALBUMY = "albumy", *K_TOKEN = "sp_refresh", *K_CLIENT = "sp_client", *K_BLOK = "sp_cisza", *K_MIEJSCE = "miejsce", *K_WIDOK = "widok", *PRZED = "";      // "widok" ma od poczatku 0 i 1, takie same jak numery w tabeli WIDOKI
 #endif
 static bool czytajT(const char *k, char *t, size_t n) { t[0] = 0; Preferences p; if (!p.begin(NVS, true)) return false; bool ok = p.isKey(k) && p.getString(k, t, n) > 0; p.end(); return ok && t[0]; }
 static bool zapiszT(const char *k, const char *t) { Preferences p; if (!p.begin(NVS, false)) return false; bool ok = p.putString(k, t) == strlen(t); p.end(); return ok; }
@@ -21,11 +22,16 @@ bool StorageManager::zapiszMiejsce(const Miejsce &m) { Preferences p; if (!p.beg
 uint32_t StorageManager::wczytajBlokade() { Preferences p; if (!p.begin(NVS, true)) return 0; uint32_t v = p.getUInt(K_BLOK, 0); p.end(); return v; }
 void StorageManager::zapiszBlokade(uint32_t v) { Preferences p; if (!p.begin(NVS, false)) return; p.putUInt(K_BLOK, v); p.end(); }
 
-void StorageManager::wczytaj(Ustawienia &u) { Preferences p; if (!p.begin(NVS, true)) return; u.jasnosc = p.getUChar("jasnosc", u.jasnosc); u.widok = p.getUChar(K_WIDOK, u.widok); p.end(); }
+void StorageManager::wczytaj(Ustawienia &u) {
+  Preferences p; if (!p.begin(NVS, true)) return; u.jasnosc = p.getUChar("jasnosc", u.jasnosc); u.widok = p.getUChar(K_WIDOK, u.widok);
+  char k[16]; for (int i = 0; i < ileUstawien(); i++) { auto &w = ustawienieNr(i); snprintf(k, sizeof k, "%s%s", PRZED, w.klucz); if (p.isKey(k)) w.ustaw(u, p.getUChar(k, w.daj(u)) != 0); }      // brak zapisu: zostaje wartosc domyslna
+  p.end();
+}
 void StorageManager::zapisz(const Ustawienia &u) {
   Preferences p; p.begin(NVS, false);
   if (p.getUChar("jasnosc", 0) != u.jasnosc) p.putUChar("jasnosc", u.jasnosc);
   if (p.getUChar(K_WIDOK, 255) != u.widok) p.putUChar(K_WIDOK, u.widok);
+  char k[16]; for (int i = 0; i < ileUstawien(); i++) { auto &w = ustawienieNr(i); snprintf(k, sizeof k, "%s%s", PRZED, w.klucz); if (p.getUChar(k, 255) != w.daj(u)) p.putUChar(k, w.daj(u)); }
   p.end();
 }
 int StorageManager::wczytajAlbumy(AlbumSummary *a, int maks) {

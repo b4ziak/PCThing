@@ -48,6 +48,21 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 - Zostawione na 2 minuty samo wraca do odtwarzania (`MENU_PO_MS`), żeby nie zostawić śladu. Gdy nic nie gra, wchodzi zegar.
 - Dodawanie kolejnych ekranów: [[Firmware i kod#Jak dodać ekran odtwarzania]].
 
+### Ustawienia
+Otwiera je mała szara zębatka na górze menu „Wybierz ekran” (zmiana z 23.12). Przełączniki działają od razu i są pamiętane po wyłączeniu. Wstecz wraca do menu, a po 2 minutach bez dotyku wraca odtwarzanie.
+
+| Ustawienie | Włączone (domyślnie) | Wyłączone |
+|---|---|---|
+| Wygaszacz (zegar) | zegar po 2 minutach bez muzyki, po kolejnych 30 ekran gaśnie | zegar się nie pojawia; zostaje ekran odtwarzania, a ekran gaśnie po 30 minutach bez muzyki i dotyku |
+| Przesuwanie elementów | zegar co minutę i spokojny widok co jakiś czas zmieniają miejsce | wszystko stoi w miejscu: zegar na środku, spokojny widok w jednym układzie; mogą zostawać ślady |
+
+Bez wygaszacza:
+- ekran odtwarzania szarzeje po 2 minutach i przechodzi w spokojny widok po 5, także na pauzie i gdy nic nie gra (wtedy widać „Nic nie gra” i godzinę);
+- albumy, utwory, urządzenia i jasność wracają do odtwarzania po 2 minutach bez dotyku;
+- zgaszony ekran budzi dotyk albo muzyka, jak zwykle;
+- ekran błędu stoi w miejscu, dopóki ekran nie zgaśnie;
+- pogoda nie jest pobierana, bo jest potrzebna tylko zegarowi.
+
 ### Długie odtwarzanie bez dotyku
 Żeby na panelu nie zostawał ślad po przyciskach (zmiana z 23.12):
 
@@ -57,7 +72,7 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 | 2–5 min | przyciski, ikony, tytuł i godzina szarzeją; dotyk działa od razu, a nowy utwór przywraca kolory |
 | od 5 min | spokojny widok bez przycisków i ikon: okładka, tytuł, wykonawca, godzina i pasek postępu |
 
-- Spokojny widok zmienia układ przy każdym utworze i najrzadziej co 5 minut. Z okładką są 2 układy (okładka po prawej i po lewej), bez okładki 4.
+- Spokojny widok zmienia układ przy każdym utworze i najrzadziej co 5 minut (chyba że przesuwanie jest wyłączone). Z okładką są 2 układy (okładka po prawej i po lewej), bez okładki 4.
 - Pierwszy dotyk w spokojnym widoku tylko przywraca przyciski. Błąd wymagający działania też go przerywa.
 - Czasy: `SPOKOJ_PO_MS`, `CICHY_PO_MS` i `CICHY_RUCH_MS` w `AppConfig.h`.
 
@@ -77,7 +92,7 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 - Suwak 10–100%, zapamiętywany. Pod nim przyciski „Wygaś ekran” i „Miejsce pogody”.
 
 ### 7. Zegar (wygaszacz)
-- Po 2 minutach bez grającej muzyki. Jasność około 20%, nigdy wyżej niż ustawiona.
+- Po 2 minutach bez grającej muzyki, o ile wygaszacz jest włączony w ustawieniach. Jasność około 20%, nigdy wyżej niż ustawiona.
 - Duże jasnoszare cyfry, data po polsku. Co minutę stają w innym miejscu ekranu, żeby nie zostawiały śladu. Tło: dotychczasowy krajobraz, ciemny i mało kontrastowy, niebo według prawdziwego wschodu i zachodu słońca.
 - Po 30 minutach nieprzerwanego zegara ekran gaśnie całkowicie (zmiana z 23.12). Panel jest wtedy czyszczony na czarno i wyłączany, tak samo przy ręcznym wygaszeniu. Czas ustawia stała `ZGAS_PO_MS` w `AppConfig.h`.
 - Obok daty temperatura, np. „3°”. Tło pokazuje aktualną pogodę, ciemno i powoli, żeby nie przeszkadzać cyfrom:

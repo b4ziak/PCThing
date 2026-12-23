@@ -65,7 +65,7 @@ void setup() {
   if (!rysowanieStart()) { Serial.println("BLAD;brak pamieci na rysowanie"); return; }
   if (!wejscie.start()) { ledcWrite(PIN_BL, 256); wejscie.kalibruj(); }
   static AlbumSummary a[ILE_ALBUMOW]; Ustawienia u{80, 0}; pamiec.wczytaj(u); int ile = pamiec.wczytajAlbumy(a, ILE_ALBUMOW);
-  Serial.printf("USTAWIENIA;jasnosc=%u;widok=%u;albumy=%d\n", u.jasnosc, u.widok, ile);
+  Serial.printf("USTAWIENIA;jasnosc=%u;widok=%u;albumy=%d;wygaszacz=%u;ruch=%u\n", u.jasnosc, u.widok, ile, u.wygaszacz, u.ruch);
   siec.start(); ekrany.start(millis(), u, a, ile);
 #if TRYB_TESTOWY
 #if ZRODLO_TESTOWE
@@ -155,7 +155,7 @@ static void testTick(uint32_t t) {
 #endif
     delay(1);      // PWM przelacza sie z koncem okresu
     const PlayerState &s = muzyka.stan();
-    Serial.printf("TEST;%s;ekran=%d;zgaszony=%d;pwm=%lu;utwor=%s;gra=%d;petla=%d;serce=%d;blad=%d;spi=%d;spokoj=%d;uklad=%d;widok=%d;wolne=%u;blok=%u;kod=%s\n", w, (int)ekrany.aktualny(), ekrany.zgaszony(), (unsigned long)ledcRead(PIN_BL), s.utworId, s.gra, (int)s.powtarzanie, s.polubiony, (int)muzyka.blad(), lcd.uspiony(), ekrany.spokojny(), ekrany.cichyUklad(), ekrany.idWidoku(), heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), siec.setupKod());      // kod strony widac tylko w wersji testowej
+    Serial.printf("TEST;%s;ekran=%d;zgaszony=%d;pwm=%lu;utwor=%s;gra=%d;petla=%d;serce=%d;blad=%d;spi=%d;spokoj=%d;uklad=%d;widok=%d;wyg=%d;ruch=%d;wolne=%u;blok=%u;kod=%s\n", w, (int)ekrany.aktualny(), ekrany.zgaszony(), (unsigned long)ledcRead(PIN_BL), s.utworId, s.gra, (int)s.powtarzanie, s.polubiony, (int)muzyka.blad(), lcd.uspiony(), ekrany.spokojny(), ekrany.cichyUklad(), ekrany.idWidoku(), ekrany.ustawienia().wygaszacz, ekrany.ustawienia().ruch, heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), siec.setupKod());      // kod strony widac tylko w wersji testowej
   }
 }
 #endif

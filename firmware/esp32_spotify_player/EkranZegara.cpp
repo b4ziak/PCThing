@@ -20,11 +20,12 @@ static uint32_t poczatek = 0, ostatnia = 0; static int przeglad = 0, przegladOd 
 static const uint32_t KLATKA_MS = 60;
 
 // Ciag R2: kolejne miejsca sa daleko od siebie i rowno pokrywaja ekran. Skok to zawsze co najmniej 1/4 wolnego miejsca.
-static void przesunNapisy(uint32_t minuta) {
+static void przesunNapisy(uint32_t minuta, bool przesuwaj) {
   int x0 = SZER, x1 = 0, y0 = WYS, y1 = 0;
   for (int i = 0; i < ileNapisow; i++) { const Napis &n = napisy[i]; if (n.x < x0) x0 = n.x; if (n.x + n.szer > x1) x1 = n.x + n.szer; if (n.gora < y0) y0 = n.gora; if (n.dol > y1) y1 = n.dol; }
   const int BRZEG = 6; int wx = SZER - 2 * BRZEG - (x1 - x0), wy = WYS - 2 * BRZEG - (y1 - y0); if (wx < 0) wx = 0; if (wy < 0) wy = 0;
-  int dx = BRZEG - x0 + (int)((uint64_t)(uint32_t)(minuta * 3242174889u) * (wx + 1) >> 32), dy = BRZEG - y0 + (int)((uint64_t)(uint32_t)(minuta * 2447445414u) * (wy + 1) >> 32);
+  int dx = 0, dy = 10;      // bez przesuwania: srodek ekranu, zawsze na tej samej linii
+  if (przesuwaj) { dx = BRZEG - x0 + (int)((uint64_t)(uint32_t)(minuta * 3242174889u) * (wx + 1) >> 32); dy = BRZEG - y0 + (int)((uint64_t)(uint32_t)(minuta * 2447445414u) * (wy + 1) >> 32); }
   for (int i = 0; i < ileNapisow; i++) { Napis &n = napisy[i]; n.x += dx; n.y += dy; n.gora += dy; n.dol += dy; }
   polX0 = x0 + dx - 8; polX1 = x1 + dx + 8; polY0 = y0 + dy - 4; polY1 = y1 + dy + 4;
 }
@@ -35,7 +36,7 @@ static void wiersze(lgfx::LovyanGFX &g, int od, int d) {
   for (int y = od; y < d; y++) { czasWiersza[y] = czasPrzegladu; lunaWiersza[y] = lunaTeraz; rysujWiersz(y, 0, SZER, w); g.pushImage(0, y, SZER, 1, (const lgfx::rgb565_t *)w); }
   g.endWrite();
 }
-void rysujZegar(lgfx::LovyanGFX &g, uint32_t ms, uint32_t sekundy, const Miejsce &m, const Pogoda *p, bool test, bool calosc) {
+void rysujZegar(lgfx::LovyanGFX &g, uint32_t ms, uint32_t sekundy, const Miejsce &m, const Pogoda *p, bool test, bool calosc, bool przesuwaj) {
   if (!pozycz()) return;
   if (!poczatek) poczatek = ms | 1;
   wyczyscNapisy(); ef = efektDla(sekundy ? p : nullptr); wiatrEf = p ? ogranicz(p->wiatr / 40.0f, 0, 1) : 0;
@@ -52,7 +53,7 @@ void rysujZegar(lgfx::LovyanGFX &g, uint32_t ms, uint32_t sekundy, const Miejsce
   } else {
     ustawScene(Niebo{-14, false, 0.5f}); dodajNapis(&MALA, 170, 0.9f, "Czekam na godzinę z internetu…");
   }
-  przesunNapisy((sekundy ? sekundy : ms / 1000) / 60);
+  przesunNapisy((sekundy ? sekundy : ms / 1000) / 60, przesuwaj);
   przegladOd = ef.mgla > 0 && ef.zachm < 0.12f ? GORA_MGLY : 0; przegladDo = ef.mgla > 0 ? WYS : ef.zachm >= 0.12f ? DOL_CHMUR : 0; przeglad = przegladOd;
   if (calosc) { wiersze(g, 0, WYS); reszta = WYS; } else reszta = 0;
 }
