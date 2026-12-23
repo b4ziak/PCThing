@@ -1,0 +1,69 @@
+ets Jul 2�ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:1
+load:0x3fff0030,len:4876
+ho 0 tail 12 room 4
+load:0x40078000,len:16560
+load:0x40080400,len:3500
+entry 0x400805b4
+
+START;TFT_eSPI;spi=27 MHz
+PAMIEC;TFT_eSPI;27;start;wolna=243388;blok=110580
+PAMIEC;TFT_eSPI;27;po uruchomieniu ekranu;wolna=240532;blok=110580
+CZAS;TFT_eSPI;27;wypelnienie ekranu;n=10;min=146303;sr=146310;max=146361;us
+CZAS;TFT_eSPI;27;gradient linia po linii;n=10;min=148941;sr=148944;max=148967;us
+CZAS;TFT_eSPI;27;ekran odtwarzania bez okladki;n=10;min=262886;sr=262952;max=263312;us
+CZAS;TFT_eSPI;27;5 przyciskow bezposrednio;n=10;min=20442;sr=20458;max=20500;us
+CZAS;TFT_eSPI;27;5 przyciskow przez duszka;n=10;min=74816;sr=74829;max=74925;us
+CZAS;TFT_eSPI;27;pasek postepu z czasem;n=30;min=6004;sr=6294;max=6628;us
+CZAS;TFT_eSPI;27;sam pasek postepu;n=30;min=2171;sr=2173;max=2181;us
+CZAS;TFT_eSPI;27;wyslanie duszka 320x60;n=20;min=63177;sr=63178;max=63184;us
+CZAS;TFT_eSPI;27;zaladowanie czcionki 28;n=10;min=813;sr=826;max=918;us
+CZCIONKA;TFT_eSPI;pamiec=1532
+TEKST;TFT_eSPI;szerokosc=219;wysokosc=29
+CZAS;TFT_eSPI;27;tekst: czyszczenie i napis;n=20;min=24741;sr=24757;max=24914;us
+CZAS;TFT_eSPI;27;tekst: napis z tlem;n=20;min=25631;sr=25649;max=25711;us
+CZAS;TFT_eSPI;27;tekst na gradiencie: skladanie w duszku;n=20;min=2932;sr=2942;max=3067;us
+CZAS;TFT_eSPI;27;tekst na gradiencie: wyslanie duszka;n=20;min=30806;sr=30810;max=30832;us
+JPEG;rozmiar=16985
+CZAS;TFT_eSPI;27;jpeg wspolny: samo dekodowanie;n=5;min=82412;sr=82544;max=83066;us
+CZAS;TFT_eSPI;27;jpeg wspolny: na ekran 200x200;n=5;min=208709;sr=208727;max=208780;us
+SZCZYT;TFT_eSPI;27;jpeg wspolny;zuzycie=4608;minimum_wolnej=235924
+JPEG;poprawnie=1;stos_wolny=6000
+PWM;TFT_eSPI;zadane=10%;zmierzone=9.9%;probek=255196
+PWM;TFT_eSPI;zadane=20%;zmierzone=20.1%;probek=255197
+PWM;TFT_eSPI;zadane=50%;zmierzone=50.2%;probek=255196
+PWM;TFT_eSPI;zadane=100%;zmierzone=100.0%;probek=255198
+CZAS;TFT_eSPI;27;odczyt dotyku bez palca;n=50;min=9999;sr=12239;max=15999;us
+DOTYK;TFT_eSPI;falszywe=0/50;kalibracja=1
+PAMIEC;TFT_eSPI;27;wifi wlaczone;wolna=189912;blok=110580
+SIEC;zapisana=1
+SIEC;polaczono;rssi=-72
+PAMIEC;TFT_eSPI;27;po polaczeniu z wifi;wolna=188268;blok=110580
+SZCZYT;TFT_eSPI;27;laczenie TLS;zuzycie=50584;minimum_wolnej=135472
+TLS;ok=1;ms=402
+PAMIEC;TFT_eSPI;27;TLS otwarte;wolna=142112;blok=110580
+SZCZYT;TFT_eSPI;27;TLS otwarte + jpeg wspolny;zuzycie=4756;minimum_wolnej=137356
+CZAS;TFT_eSPI;27;jpeg wspolny przy otwartym TLS;n=3;min=208784;sr=208830;max=208893;us
+DUSZEK;TFT_eSPI;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+SZCZYT;TFT_eSPI;27;laczenie TLS;zuzycie=49508;minimum_wolnej=135176
+TLS;ok=1;ms=377
+PAMIEC;TFT_eSPI;27;TLS otwarte;wolna=141832;blok=110580
+SZCZYT;TFT_eSPI;27;TLS otwarte + jpeg wspolny;zuzycie=4988;minimum_wolnej=136844
+CZAS;TFT_eSPI;27;jpeg wspolny przy otwartym TLS;n=3;min=208787;sr=208815;max=208865;us
+DUSZEK;TFT_eSPI;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+SZCZYT;TFT_eSPI;27;laczenie TLS;zuzycie=49884;minimum_wolnej=134564
+TLS;ok=1;ms=377
+PAMIEC;TFT_eSPI;27;TLS otwarte;wolna=141580;blok=110580
+SZCZYT;TFT_eSPI;27;TLS otwarte + jpeg wspolny;zuzycie=4740;minimum_wolnej=136840
+CZAS;TFT_eSPI;27;jpeg wspolny przy otwartym TLS;n=3;min=208785;sr=208827;max=208897;us
+DUSZEK;TFT_eSPI;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+PAMIEC;TFT_eSPI;27;TLS zamkniete;wolna=186380;blok=110580
+PAMIEC;TFT_eSPI;27;koniec;wolna=186348;blok=110580
+KONIEC

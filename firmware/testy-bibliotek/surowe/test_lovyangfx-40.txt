@@ -1,0 +1,75 @@
+ets Jul 2�ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:1
+load:0x3fff0030,len:4876
+ho 0 tail 12 room 4
+load:0x40078000,len:16560
+load:0x40080400,len:3500
+entry 0x400805b4
+
+START;LovyanGFX;spi=40 MHz
+PAMIEC;LovyanGFX;40;start;wolna=242744;blok=110580
+PAMIEC;LovyanGFX;40;po uruchomieniu ekranu;wolna=237004;blok=110580
+CZAS;LovyanGFX;40;wypelnienie ekranu;n=10;min=93775;sr=93784;max=93816;us
+CZAS;LovyanGFX;40;gradient linia po linii;n=10;min=94668;sr=94676;max=94698;us
+CZAS;LovyanGFX;40;ekran odtwarzania bez okladki;n=10;min=157937;sr=157994;max=158410;us
+CZAS;LovyanGFX;40;5 przyciskow bezposrednio;n=10;min=12914;sr=12926;max=12976;us
+CZAS;LovyanGFX;40;5 przyciskow przez duszka;n=10;min=17293;sr=17319;max=17480;us
+CZAS;LovyanGFX;40;pasek postepu z czasem;n=30;min=3045;sr=3167;max=3429;us
+CZAS;LovyanGFX;40;sam pasek postepu;n=30;min=1383;sr=1384;max=1410;us
+CZAS;LovyanGFX;40;wyslanie duszka 320x60;n=20;min=11646;sr=11650;max=11698;us
+CZAS;LovyanGFX;40;zaladowanie czcionki 28;n=10;min=270;sr=284;max=400;us
+CZCIONKA;LovyanGFX;pamiec=1232
+TEKST;LovyanGFX;szerokosc=221;wysokosc=34
+CZAS;LovyanGFX;40;tekst: czyszczenie i napis;n=20;min=12240;sr=12255;max=12450;us
+CZAS;LovyanGFX;40;tekst: napis z tlem;n=20;min=11798;sr=11809;max=11846;us
+CZAS;LovyanGFX;40;tekst na gradiencie: skladanie w duszku;n=20;min=3413;sr=3423;max=3576;us
+CZAS;LovyanGFX;40;tekst na gradiencie: wyslanie duszka;n=20;min=5694;sr=5698;max=5759;us
+JPEG;rozmiar=16985
+CZAS;LovyanGFX;40;jpeg wspolny: samo dekodowanie;n=5;min=82439;sr=82573;max=83088;us
+CZAS;LovyanGFX;40;jpeg wspolny: na ekran 200x200;n=5;min=93367;sr=93406;max=93536;us
+SZCZYT;LovyanGFX;40;jpeg wspolny;zuzycie=4608;minimum_wolnej=232400
+CZAS;LovyanGFX;40;jpeg wlasny biblioteki: na ekran 200x200;n=5;min=91322;sr=91335;max=91351;us
+CZAS;LovyanGFX;40;jpeg wlasny biblioteki: 150x150 (1/2);n=5;min=70424;sr=70465;max=70607;us
+SZCZYT;LovyanGFX;40;jpeg wlasny biblioteki;zuzycie=4028;minimum_wolnej=232980
+JPEG;poprawnie=1;stos_wolny=6096
+PWM;LovyanGFX;zadane=10%;zmierzone=9.7%;probek=248492
+PWM;LovyanGFX;zadane=20%;zmierzone=19.8%;probek=248491
+PWM;LovyanGFX;zadane=50%;zmierzone=50.3%;probek=248498
+PWM;LovyanGFX;zadane=100%;zmierzone=100.0%;probek=248492
+CZAS;LovyanGFX;40;odczyt dotyku bez palca;n=50;min=193;sr=195;max=274;us
+DOTYK;LovyanGFX;falszywe=0/50;kalibracja=1
+PAMIEC;LovyanGFX;40;wifi wlaczone;wolna=186212;blok=110580
+SIEC;zapisana=1
+SIEC;polaczono;rssi=-67
+PAMIEC;LovyanGFX;40;po polaczeniu z wifi;wolna=184696;blok=110580
+SZCZYT;LovyanGFX;40;laczenie TLS;zuzycie=50736;minimum_wolnej=131748
+TLS;ok=1;ms=519
+PAMIEC;LovyanGFX;40;TLS otwarte;wolna=138400;blok=110580
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wspolny;zuzycie=4744;minimum_wolnej=133656
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wlasny;zuzycie=4052;minimum_wolnej=134348
+CZAS;LovyanGFX;40;jpeg wspolny przy otwartym TLS;n=3;min=93413;sr=93496;max=93656;us
+DUSZEK;LovyanGFX;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+SZCZYT;LovyanGFX;40;laczenie TLS;zuzycie=49480;minimum_wolnej=131488
+TLS;ok=1;ms=499
+PAMIEC;LovyanGFX;40;TLS otwarte;wolna=138152;blok=110580
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wspolny;zuzycie=4740;minimum_wolnej=133412
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wlasny;zuzycie=4064;minimum_wolnej=134088
+CZAS;LovyanGFX;40;jpeg wspolny przy otwartym TLS;n=3;min=93412;sr=93497;max=93660;us
+DUSZEK;LovyanGFX;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+SZCZYT;LovyanGFX;40;laczenie TLS;zuzycie=49480;minimum_wolnej=131212
+TLS;ok=1;ms=503
+PAMIEC;LovyanGFX;40;TLS otwarte;wolna=137856;blok=110580
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wspolny;zuzycie=4876;minimum_wolnej=132980
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wlasny;zuzycie=4052;minimum_wolnej=133816
+CZAS;LovyanGFX;40;jpeg wspolny przy otwartym TLS;n=3;min=93407;sr=93493;max=93657;us
+DUSZEK;LovyanGFX;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+PAMIEC;LovyanGFX;40;TLS zamkniete;wolna=182648;blok=110580
+PAMIEC;LovyanGFX;40;koniec;wolna=182852;blok=110580
+KONIEC

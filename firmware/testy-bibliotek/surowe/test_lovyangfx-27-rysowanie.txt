@@ -1,0 +1,24 @@
+ets Jul 2�ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:1
+load:0x3fff0030,len:4876
+ho 0 tail 12 room 4
+load:0x40078000,len:16560
+load:0x40080400,len:3500
+entry 0x400805b4
+
+START;LovyanGFX;spi=27 MHz
+PAMIEC;LovyanGFX;27;start;wolna=244560;blok=110580
+PAMIEC;LovyanGFX;27;po uruchomieniu ekranu;wolna=238820;blok=110580
+CZAS;LovyanGFX;27;wypelnienie ekranu;n=10;min=139826;sr=139830;max=139867;us
+CZAS;LovyanGFX;27;gradient linia po linii;n=10;min=140918;sr=140922;max=140952;us
+CZAS;LovyanGFX;27;ekran odtwarzania bez okladki;n=10;min=228832;sr=228894;max=229324;us
+CZAS;LovyanGFX;27;5 przyciskow bezposrednio;n=10;min=17705;sr=17717;max=17755;us
+CZAS;LovyanGFX;27;5 przyciskow przez duszka;n=10;min=23833;sr=23856;max=24038;us
+CZAS;LovyanGFX;27;pasek postepu z czasem;n=30;min=4109;sr=4263;max=4498;us
+CZAS;LovyanGFX;27;sam pasek postepu;n=30;min=2056;sr=2058;max=2083;us
+CZAS;LovyanGFX;27;wyslanie duszka 320x60;n=20;min=17397;sr=17401;max=17439;us
+KONIEC

@@ -1,0 +1,69 @@
+ets Jul 2�ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:1
+load:0x3fff0030,len:4876
+ho 0 tail 12 room 4
+load:0x40078000,len:16560
+load:0x40080400,len:3500
+entry 0x400805b4
+START;ogladanie LovyanGFX
+STARA;613,3112,414,2884,5
+SUROWE;x=3479..3489..3531;y=476..526..532
+KALIBRACJA;cel=40,40;surowe=3489,526
+SUROWE;x=3312..3349..3531;y=3283..3425..3454
+KALIBRACJA;cel=440,40;surowe=3349,3425
+SUROWE;x=819..832..852;y=440..451..459
+KALIBRACJA;cel=40,280;surowe=832,451
+SUROWE;x=576..582..668;y=3344..3442..3455
+KALIBRACJA;cel=440,280;surowe=582,3442
+KALIBRACJA;niezgodnosc punktow=4.5 px
+SUROWE;x=3170..3192..3212;y=754..762..814
+TRAFIENIE;cel=80,60;surowe=3192,762;nowa=75,68;blad=9.4 px;stara=22,12;blad=75.3 px
+SUROWE;x=3173..3183..3208;y=3269..3287..3301
+TRAFIENIE;cel=400,60;surowe=3183,3287;nowa=418,54;blad=19.0 px;stara=412,13;blad=48.5 px
+SUROWE;x=1987..1997..2002;y=2099..2108..2113
+TRAFIENIE;cel=240,160;surowe=1997,2108;nowa=260,165;blad=20.6 px;stara=230,145;blad=18.0 px
+SUROWE;x=842..864..929;y=812..820..827
+TRAFIENIE;cel=80,260;surowe=864,820;nowa=86,273;blad=14.3 px;stara=31,271;blad=50.2 px
+SUROWE;x=848..898..958;y=3277..3290..3299
+TRAFIENIE;cel=400,260;surowe=898,3290;nowa=421,256;blad=21.4 px;stara=412,267;blad=13.9 px
+TRAFIENIE;sredni=16.9 px;najwiekszy=21.4 px;stara kalibracja sredni=41.2 px
+czekam na dotkniecie
+SUROWE;x=1975..1990..1999;y=2682..2690..2709
+czekam na dotkniecie
+SUROWE;x=1219..1226..1237;y=2807..2815..2822
+EKRAN;tekst
+czekam na dotkniecie
+SUROWE;x=2176..2201..2215;y=3178..3189..3199
+EKRAN;odtwarzanie
+czekam na dotkniecie
+SUROWE;x=2697..2720..2776;y=3112..3165..3188
+EKRAN;przyciski
+czekam na dotkniecie
+SUROWE;x=2407..2432..2504;y=2883..2907..2936
+EKRAN;tekst
+czekam na dotkniecie
+SUROWE;x=2533..2544..2578;y=2957..2991..3015
+EKRAN;odtwarzanie
+czekam na dotkniecie
+SUROWE;x=2511..2579..2628;y=2927..2955..2999
+EKRAN;przyciski
+czekam na dotkniecie
+SUROWE;x=1364..1387..1402;y=2294..2326..2336
+EKRAN;tekst
+czekam na dotkniecie
+SUROWE;x=1408..1414..1483;y=2953..3094..3120
+EKRAN;odtwarzanie
+czekam na dotkniecie
+SUROWE;x=1474..1523..1547;y=3307..3327..3333
+EKRAN;przyciski
+czekam na dotkniecie
+SUROWE;x=1555..1568..1577;y=3135..3165..3168
+EKRAN;tekst
+czekam na dotkniecie
+SUROWE;x=1829..1844..1885;y=2523..2542..2547
+EKRAN;odtwarzanie
+czekam na dotkniecie

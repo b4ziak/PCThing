@@ -1,0 +1,105 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:1
+load:0x3fff0030,len:4876
+ho 0 tail 12 room 4
+load:0x40078000,len:16560
+load:0x40080400,len:3500
+entry 0x400805b4
+
+START;LovyanGFX;spi=40 MHz
+PAMIEC;LovyanGFX;40;start;wolna=242744;blok=110580
+PAMIEC;LovyanGFX;40;po uruchomieniu ekranu;wolna=237004;blok=110580
+CZAS;LovyanGFX;40;wypelnienie ekranu;n=10;min=93775;sr=93784;max=93816;us
+CZAS;LovyanGFX;40;gradient linia po linii;n=10;min=94668;sr=94676;max=94695;us
+CZAS;LovyanGFX;40;ekran odtwarzania bez okladki;n=10;min=157937;sr=157992;max=158410;us
+CZAS;LovyanGFX;40;5 przyciskow bezposrednio;n=10;min=12914;sr=12926;max=12975;us
+CZAS;LovyanGFX;40;5 przyciskow przez duszka;n=10;min=17293;sr=17319;max=17481;us
+CZAS;LovyanGFX;40;pasek postepu z czasem;n=30;min=3046;sr=3167;max=3430;us
+CZAS;LovyanGFX;40;sam pasek postepu;n=30;min=1383;sr=1384;max=1411;us
+CZAS;LovyanGFX;40;wyslanie duszka 320x60;n=20;min=11646;sr=11650;max=11698;us
+CZAS;LovyanGFX;40;zaladowanie czcionki 28;n=10;min=270;sr=284;max=399;us
+CZCIONKA;LovyanGFX;pamiec=1232
+TEKST;LovyanGFX;szerokosc=221;wysokosc=34
+CZAS;LovyanGFX;40;tekst: czyszczenie i napis;n=20;min=12241;sr=12256;max=12449;us
+CZAS;LovyanGFX;40;tekst: napis z tlem;n=20;min=11800;sr=11809;max=11846;us
+CZAS;LovyanGFX;40;tekst na gradiencie: skladanie w duszku;n=20;min=3413;sr=3423;max=3576;us
+CZAS;LovyanGFX;40;tekst na gradiencie: wyslanie duszka;n=20;min=5694;sr=5698;max=5756;us
+JPEG;rozmiar=16985
+CZAS;LovyanGFX;40;jpeg wspolny: samo dekodowanie;n=5;min=82440;sr=82573;max=83088;us
+CZAS;LovyanGFX;40;jpeg wspolny: na ekran 200x200;n=5;min=93365;sr=93407;max=93540;us
+SZCZYT;LovyanGFX;40;jpeg wspolny;zuzycie=4608;minimum_wolnej=232400
+CZAS;LovyanGFX;40;jpeg wlasny biblioteki: na ekran 200x200;n=5;min=91316;sr=91333;max=91352;us
+CZAS;LovyanGFX;40;jpeg wlasny biblioteki: 150x150 (1/2);n=5;min=70423;sr=70464;max=70606;us
+SZCZYT;LovyanGFX;40;jpeg wlasny biblioteki;zuzycie=4028;minimum_wolnej=232980
+JPEG;poprawnie=1;stos_wolny=6144
+PWM;LovyanGFX;zadane=10%;zmierzone=10.0%;probek=248792
+PWM;LovyanGFX;zadane=20%;zmierzone=20.1%;probek=248794
+PWM;LovyanGFX;zadane=50%;zmierzone=50.2%;probek=248792
+PWM;LovyanGFX;zadane=100%;zmierzone=100.0%;probek=248795
+CZAS;LovyanGFX;40;odczyt dotyku bez palca;n=50;min=193;sr=195;max=274;us
+DOTYK;LovyanGFX;falszywe=0/50;kalibracja=1
+PAMIEC;LovyanGFX;40;wifi wlaczone;wolna=186212;blok=110580
+SIEC;zapisana=1
+SIEC;polaczono;rssi=-68
+PAMIEC;LovyanGFX;40;po polaczeniu z wifi;wolna=184676;blok=110580
+SZCZYT;LovyanGFX;40;laczenie TLS;zuzycie=50720;minimum_wolnej=131752
+TLS;ok=1;ms=537
+PAMIEC;LovyanGFX;40;TLS otwarte;wolna=138396;blok=110580
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wspolny;zuzycie=4612;minimum_wolnej=133784
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wlasny;zuzycie=4208;minimum_wolnej=134188
+CZAS;LovyanGFX;40;jpeg wspolny przy otwartym TLS;n=3;min=93412;sr=93504;max=93678;us
+DUSZEK;LovyanGFX;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+SZCZYT;LovyanGFX;40;laczenie TLS;zuzycie=49664;minimum_wolnej=131484
+TLS;ok=1;ms=498
+PAMIEC;LovyanGFX;40;TLS otwarte;wolna=138124;blok=110580
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wspolny;zuzycie=4740;minimum_wolnej=133384
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wlasny;zuzycie=4052;minimum_wolnej=134072
+CZAS;LovyanGFX;40;jpeg wspolny przy otwartym TLS;n=3;min=93409;sr=93499;max=93674;us
+DUSZEK;LovyanGFX;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+SZCZYT;LovyanGFX;40;laczenie TLS;zuzycie=49520;minimum_wolnej=131168
+TLS;ok=1;ms=492
+PAMIEC;LovyanGFX;40;TLS otwarte;wolna=137808;blok=110580
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wspolny;zuzycie=4856;minimum_wolnej=132952
+SZCZYT;LovyanGFX;40;TLS otwarte + jpeg wlasny;zuzycie=4052;minimum_wolnej=133756
+CZAS;LovyanGFX;40;jpeg wspolny przy otwartym TLS;n=3;min=93414;sr=93493;max=93649;us
+DUSZEK;LovyanGFX;najwiekszy przy TLS=480x112
+TLS;nadal polaczone=1
+PAMIEC;LovyanGFX;40;TLS zamkniete;wolna=182608;blok=110580
+PAMIEC;LovyanGFX;40;koniec;wolna=182348;blok=110580
+KONIEC
+TRAFIENIE;LovyanGFX;cel=40,40;odczyt=65504,65509;blad=92583.6 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;cel=440,40;odczyt=428,65514;blad=65474.0 px;odczyt_us=197;ok=1
+TRAFIENIE;LovyanGFX;cel=240,160;odczyt=216,118;blad=48.4 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;cel=40,280;odczyt=65513,278;blad=65473.0 px;odczyt_us=200;ok=1
+TRAFIENIE;LovyanGFX;cel=440,280;odczyt=449,289;blad=12.7 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;sredni blad=44718.3 px
+TRAFIENIE;LovyanGFX;cel=40,40;odczyt=65496,65505;blad=92575.1 px;odczyt_us=200;ok=0
+TRAFIENIE;LovyanGFX;cel=440,40;odczyt=411,65522;blad=65482.0 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=240,160;odczyt=218,121;blad=44.8 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=40,280;odczyt=65493,287;blad=65453.0 px;odczyt_us=200;ok=1
+TRAFIENIE;LovyanGFX;cel=440,280;odczyt=464,297;blad=29.4 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;sredni blad=44716.9 px
+TRAFIENIE;LovyanGFX;cel=40,40;odczyt=65504,17;blad=65464.0 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=440,40;odczyt=428,11;blad=31.4 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;cel=240,160;odczyt=198,194;blad=54.0 px;odczyt_us=200;ok=1
+TRAFIENIE;LovyanGFX;cel=40,280;odczyt=65497,307;blad=65457.0 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=440,280;odczyt=453,306;blad=29.1 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;sredni blad=26207.1 px
+TRAFIENIE;LovyanGFX;cel=40,40;odczyt=235,48;blad=195.2 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;cel=440,40;odczyt=279,67;blad=163.2 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=240,160;odczyt=237,48;blad=112.0 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=40,280;odczyt=218,36;blad=302.0 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;cel=440,280;odczyt=175,47;blad=352.9 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;sredni blad=225.1 px
+TRAFIENIE;LovyanGFX;cel=40,40;odczyt=239,119;blad=214.1 px;odczyt_us=193;ok=0
+TRAFIENIE;LovyanGFX;cel=440,40;odczyt=234,120;blad=221.0 px;odczyt_us=199;ok=1
+TRAFIENIE;LovyanGFX;cel=240,160;odczyt=208,99;blad=68.9 px;odczyt_us=200;ok=1
+TRAFIENIE;LovyanGFX;cel=40,280;odczyt=216,99;blad=252.5 px;odczyt_us=198;ok=1
+TRAFIENIE;LovyanGFX;cel=440,280;odczyt=204,106;blad=293.2 px;odczyt_us=193;ok=0
+TRAFIENIE;LovyanGFX;sredni blad=209.9 px
