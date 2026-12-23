@@ -27,7 +27,11 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 ### 1. Odtwarzanie z okładką (domyślny)
 - Okładka około 200×200, zmniejszona z wersji 300×300. Plan awaryjny: 64×64.
 - Tytuł, wykonawca, przyciski: prev, play/pauza, next, zapętlanie, polubienie.
-- Tło: lekki gradient z przyciemnionego głównego koloru okładki do czerni.
+- Tło (zmiana z 23.12, wybór Filipa): gradient z żywego koloru okładki do ciemnego odcienia tego samego koloru.
+  - Kolor to barwa, której jest na okładce najwięcej. Czerń i szarość liczą się dopiero, gdy żadna barwa nie zajmuje 8% okładki. Okładka czarno-biała daje szare tło.
+  - Kolor jest ożywiany, ale nigdy tak jasny, żeby biały tekst był nieczytelny. Nazwa wykonawcy i czasy zostają szare.
+  - W szarym i spokojnym widoku tło ma połowę tej jasności.
+  - Podgląd: `firmware/esp32_spotify_player/podglad/tlo_okladki.png`.
 - Prev: po 3 s utworu wraca na początek, wcześniej cofa do poprzedniego.
 
 ### 2. Same przyciski

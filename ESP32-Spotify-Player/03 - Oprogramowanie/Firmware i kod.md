@@ -35,7 +35,7 @@ firmware/esp32_spotify_player/
 ├── AuthManager.h / .cpp        ← PKCE: odświeżanie dostępu, zapis nowego refresh tokena, invalid_grant
 ├── HttpKlient.h / .cpp         ← jedyne miejsce, które wysyła: limit na minutę, cisza po 429, Keep-Alive, licznik w logu
 ├── JsonStrumien.h / .cpp       ← czyta JSON w locie, bez trzymania całej odpowiedzi (zamiast ArduinoJson)
-├── OkladkaJpg.h / .cpp         ← zmniejsza okładkę i wybiera kolor tła
+├── OkladkaJpg.h / .cpp         ← zmniejsza okładkę i wybiera jej główną barwę; ożywia ją tonTla w Rysowanie.cpp
 ├── SiecSpotify.h               ← połączenie TLS z kontrolą certyfikatu
 ├── WebSetupServer.h / .cpp     ← portal Wi-Fi i strona http://esp32-spotify.local/setup
 ├── Lcd.h                       ← LovyanGFX 1.3.1: piny ekranu i dotyku, 40 MHz

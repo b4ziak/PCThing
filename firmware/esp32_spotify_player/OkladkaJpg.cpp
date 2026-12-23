@@ -29,7 +29,7 @@ struct Sesja {
   const Obraz *o; uint32_t p = 0;
   lgfx::LovyanGFX *g = nullptr; int x = 0, y = 0, bok = 0, szer = 0, wys = 0;
   uint16_t *suma = nullptr; int suW = 0, wierszCel = 0;                 // suma: [wiersz][x*3], wagi *64
-  uint32_t kosz[13][4] = {};           // 12 barw i szarosci: suma r, g, b, wag
+  uint32_t kosz[13][5] = {};           // 12 barw i szarosci: suma r, g, b, wag, liczba pikseli
 };
 static uint32_t czytaj(void *sesja, uint8_t *b, uint32_t k) { Sesja *s = (Sesja *)sesja; if (k > s->o->n - s->p) k = s->o->n - s->p; if (b) obrazCzytaj(b, *s->o, s->p, k); s->p += k; return k; }
 
@@ -62,7 +62,7 @@ static uint32_t kolor(void *sesja, void *bmp, JRECT *o) {
     int r = q[0], g = q[1], b = q[2], M = r > g ? r : g, m = r < g ? r : g; if (b > M) M = b; if (b < m) m = b;
     int d = M - m, k = 12, w = 1;
     if (d > 30) { int h = M == r ? 60 * (g - b) / d : M == g ? 120 + 60 * (b - r) / d : 240 + 60 * (r - g) / d; k = ((h + 375) % 360) / 30; w = 1 + d / 32; }
-    uint32_t *z = s->kosz[k]; z[0] += r * w; z[1] += g * w; z[2] += b * w; z[3] += w;
+    uint32_t *z = s->kosz[k]; z[0] += r * w; z[1] += g * w; z[2] += b * w; z[3] += w; z[4]++;
   }
   return 1;
 }
@@ -78,9 +78,10 @@ bool rysujJpg(lgfx::LovyanGFX &g, int x, int y, int bok, const Obraz &o, uint8_t
 }
 uint32_t kolorJpg(const Obraz &o) {
   Sesja s; s.o = &o; void *pula = malloc(PULA); if (!pula) return 0; lgfxJdec j; bool ok = lgfx_jd_prepare(&j, czytaj, pula, PULA, &s) == JDR_OK && lgfx_jd_decomp(&j, kolor, 3) == JDR_OK; free(pula);
-  uint32_t *z = s.kosz[0]; for (auto &k : s.kosz) if (k[3] > z[3]) z = k;
+  // Barwa, ktorej jest najwiecej. Czern i szarosc wygrywaja dopiero, gdy zadna barwa nie zajmuje 8% okladki.
+  uint32_t *z = s.kosz[0], n = 0; for (auto &k : s.kosz) { n += k[4]; if (&k != &s.kosz[12] && k[4] > z[4]) z = k; }
+  if (z[4] * 100 < n * 8) z = s.kosz[12];
   if (!ok || !z[3]) return 0;
-  uint32_t r = z[0] / z[3], g = z[1] / z[3], b = z[2] / z[3], M = r > g ? r : g; if (b > M) M = b;
-  if (M > 0xB0) { r = r * 0xB0 / M; g = g * 0xB0 / M; b = b * 0xB0 / M; }        // na bialej okladce tekst dalej ma byc czytelny
+  uint32_t r = z[0] / z[3], g = z[1] / z[3], b = z[2] / z[3];
   return (r << 16 | g << 8 | b) | 0x010101;
 }

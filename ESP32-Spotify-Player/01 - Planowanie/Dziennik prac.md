@@ -74,4 +74,5 @@ Powrót do: [[00 - Index]]
 - Filip potwierdził na prawdziwym urządzeniu: suwak głośności, gałka i gałka na ekranie „Jasność” działają.
 - Na schemacie podłączeń jest teraz enkoder EC11 ([[Podłączenie ekranu i dotyku]]). `BL` nadal jest tam narysowane do `3V3`, choć naprawdę idzie do GPIO 16.
 - Poprawiono schemat podłączeń: `BL` prowadzi teraz do GPIO 16, zgodnie z tabelą i programem.
+- Filip zauważył, że tło z koloru okładki jest ponure. Przyczyna: kolor był uśredniany z ciemnymi fragmentami, przyciemniany o połowę i schodził prawie do czerni. Po pytaniach `/grill-me` tło jest żywsze, bierze barwę, której jest najwięcej, a spokojny widok też jest jaśniejszy ([[Ekrany i interfejs]]). Testy na komputerze: 354 z 354 ekranów i 129 z 129 zapytań. Wgrano zwykłą wersję: przez 2 minuty 0 restartów i 0 błędów, okładka się wczytała, wolne 48 KB (najmniej 38 KB); wygląd na prawdziwym ekranie musi jeszcze ocenić Filip.
 - Wygląd efektów sprawdzono tylko na podglądach z komputera; na ekranie trzeba je jeszcze obejrzeć.

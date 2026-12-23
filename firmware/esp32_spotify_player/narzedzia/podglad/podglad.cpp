@@ -1,10 +1,13 @@
 // Test na komputerze: ten sam kod ekranow, udawana plytka, wirtualny czas. Zapisuje obrazy PPM i sprawdza zasady.
 #include <LovyanGFX.hpp>
+#include <algorithm>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string>
 #include <vector>
 #include "DisplayManager.h"
+#include "Rysowanie.h"
 #include "TabelaUstawien.h"
 void setup() {} void loop() {}
 
@@ -250,5 +253,9 @@ int main(int, char **v) {
   auto czekajP = [&](uint32_t t) { for (uint32_t i = 0; i < t / 20; i++) { pl.ms += 20; ui->tick(pl.ms); } };
   czekajP(121000); ok(E(ZEGAR) && !u.zgaszony(), "przewiniecie millis: zegar"); czekajP(1740000); ok(pl.ms < 0x80000000u && !u.zgaszony(), "  po 29 min swieci"); czekajP(62000); ok(u.zgaszony() && pl.jasnosc == 0, "  po 30 min zgaszony");
   ok(!pl.zla && pl.spania >= 6, "panel: najpierw gasnie swiatlo, potem panel; swiatlo wraca po narysowaniu calosci");
+  // tlo z okladki: kazdy kolor daje tlo, na ktorym widac bialy tekst, szare okladki zostaja szare, a barwy sa zywe
+  { bool czyt = true, zywe = true; auto lin = [](int v) { return pow(v / 255.0, 2.2); };
+    for (int r = 0; r < 256; r += 15) for (int g = 0; g < 256; g += 15) for (int b = 0; b < 256; b += 15) { uint32_t t = tonTla(r << 16 | g << 8 | b); int R = t >> 16, G = t >> 8 & 255, B = t & 255, M = std::max({R, G, B}), m = std::min({R, G, B}), M0 = std::max({r, g, b}), m0 = std::min({r, g, b}); double l = 0.2126 * lin(R) + 0.7152 * lin(G) + 0.0722 * lin(B); czyt = czyt && l < 0.135 && M >= 70; if (M0 == m0) zywe = zywe && M - m < 2; else if ((M0 - m0) * 4 > M0) zywe = zywe && M - m > M / 2; }
+    ok(czyt, "tlo okladki: nigdy za jasne ani prawie czarne"); ok(zywe, "  szare zostaje szare, barwy sa zywe"); }
   printf("RAZEM %d, ZLE %d\n", razem, zle); return zle != 0;
 }

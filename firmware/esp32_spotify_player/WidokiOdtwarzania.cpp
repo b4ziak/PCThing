@@ -38,10 +38,12 @@ static Napis cichyWykonawca(const Uklad &u, int nr) { auto &c = u.ciche[nr]; ret
 
 template <const Uklad &U> static Obszar okladka(const KontekstWidoku &k) { if (k.cichy) return {U.ciche[k.uklad].ox, U.ciche[k.uklad].oy, 200, 200}; return {16, 16, 200, 200}; }
 template <const Uklad &U> static Obszar godzina(const KontekstWidoku &k) { auto &c = U.ciche[k.uklad]; return {c.x, c.godzina - 28, 120, 38}; }
+// Tlo z okladki: ozywiony kolor u gory, ciemny odcien tego samego na dole. moc < 1 przygasza calosc razem z napisami.
+static void tloOkladki(KontekstWidoku &k, Plotno &p, float moc) { uint32_t g = mieszajKolory(0, tonTla(k.sp.kolorOkladki(k.sp.stan().album.okladka)), moc); p.tlo(g, mieszajKolory(0, g, 0.25f)); }
 template <const Uklad &U> static void rysuj(KontekstWidoku &k, Plotno &p) {
   const uint32_t BIALY = k.spokoj ? 0x969696 : ::BIALY, SZARY = k.spokoj ? 0x707070 : ::SZARY, CIEMNY = k.spokoj ? 0x404040 : ::CIEMNY, ZIELONY = k.spokoj ? 0x158F42 : ::ZIELONY;
   const PlayerState &s = k.sp.stan(); const bool d = U.duze;
-  if (U.okladka && s.jestUtwor) p.tlo(mieszajKolory(0x000000, k.sp.kolorOkladki(s.album.okladka), 0.5f), 0x060606); else p.tlo(TLO, TLO);
+  if (U.okladka && s.jestUtwor) tloOkladki(k, p, k.spokoj ? 0.5f : 1); else p.tlo(TLO, TLO);
   if (U.okladka) p.ramka(16, 16, 200, 200, 0, KARTA);
   const Napis &a = U.tytul, &b = U.wykonawca;
   p.tekstPrzesuwany(a.czcionka, s.jestUtwor ? s.tytul : "Nic nie gra", a.pole.x, a.pole.y + a.linia, a.pole.w, k.przT, BIALY);
@@ -70,7 +72,7 @@ template <const Uklad &U> static void rysuj(KontekstWidoku &k, Plotno &p) {
 }
 template <const Uklad &U> static void rysujCichy(KontekstWidoku &k, Plotno &p) {
   const PlayerState &s = k.sp.stan(); auto &c = U.ciche[k.uklad]; const uint32_t J = 0x969696, S = 0x707070;
-  if (U.okladka && s.jestUtwor) { p.tlo(mieszajKolory(0x000000, k.sp.kolorOkladki(s.album.okladka), 0.28f), 0x060606); p.ramka(c.ox, c.oy, 200, 200, 0, KARTA); } else p.tlo(TLO, TLO);
+  if (U.okladka && s.jestUtwor) { tloOkladki(k, p, 0.5f); p.ramka(c.ox, c.oy, 200, 200, 0, KARTA); } else p.tlo(TLO, TLO);
   p.tekstPrzesuwany(Czcionka::TYTUL, s.jestUtwor ? s.tytul : "Nic nie gra", c.x, c.tytul, U.cichySzer, k.przT, J); p.tekstPrzesuwany(Czcionka::TEKST, s.wykonawca, c.x, c.tytul + 30, U.cichySzer, k.przW, S);
   char t[16]; time_t g = k.pl.sekundy(); if (g) { struct tm l; localtime_r(&g, &l); snprintf(t, sizeof t, "%02d:%02d", l.tm_hour, l.tm_min); p.tekst(Czcionka::TYTUL, t, c.x, c.godzina, J); }
   if (!s.jestUtwor) return;

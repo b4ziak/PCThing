@@ -1,4 +1,5 @@
 #include "Rysowanie.h"
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include "Zasoby.h"
@@ -14,6 +15,14 @@ static inline int G(uint32_t c) { return (c >> 8) & 255; }
 static inline int B(uint32_t c) { return c & 255; }
 uint32_t mieszajKolory(uint32_t a, uint32_t b, float t) {
   return ((uint32_t)(R(a) + (R(b) - R(a)) * t) << 16) | ((uint32_t)(G(a) + (G(b) - G(a)) * t) << 8) | (uint32_t)(B(a) + (B(b) - B(a)) * t);
+}
+uint32_t tonTla(uint32_t k) {
+  float c[3] = {R(k) / 255.0f, G(k) / 255.0f, B(k) / 255.0f}, M = fmaxf(c[0], fmaxf(c[1], c[2])), m = fminf(c[0], fminf(c[1], c[2]));
+  float s = M > 0 ? (M - m) / M : 0, barwny = fminf(1, fmaxf(0, (s - 0.05f) / 0.17f));      // 0: czarno-biala, 1: kolorowa; plynnie, bez skoku
+  float ns = fminf(0.88f, fmaxf(s, fminf(0.55f, s * 2.5f)) * 1.1f), szary = 0.3f + 0.25f * M, v = szary + (0.62f - szary) * barwny;
+  for (float &x : c) x = v * (1 - (M > m ? (M - x) / (M - m) : 0) * ns);
+  float jasn = 0.2126f * powf(c[0], 2.2f) + 0.7152f * powf(c[1], 2.2f) + 0.0722f * powf(c[2], 2.2f), w = jasn > 0.13f ? powf(0.13f / jasn, 1 / 2.2f) : 1;
+  return (uint32_t)(c[0] * w * 255) << 16 | (uint32_t)(c[1] * w * 255) << 8 | (uint32_t)(c[2] * w * 255);
 }
 bool rysowanieStart() {
   if (bufor) return true;

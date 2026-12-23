@@ -8,6 +8,7 @@ enum class Rowno : uint8_t { LEWO, SRODEK, PRAWO };
 static const int PASEK_PIKSELE = 9840;      // 19 680 bajtow; okladka 200 px potrzebuje 19 504, rezerwowane raz przy starcie
 
 uint32_t mieszajKolory(uint32_t a, uint32_t b, float t);
+uint32_t tonTla(uint32_t kolorOkladki);        // ozywiony kolor na gore tla: ta sama barwa, ale bialy tekst jest na nim czytelny
 bool rysowanieStart();                          // czcionki i pamiec paska
 uint8_t *buforRoboczy(size_t &n);                // pamiec paska do pozyczenia miedzy rysowaniem paskow, tylko watek ekranu
 int szerokoscTekstu(Czcionka c, const char *t);
