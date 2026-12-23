@@ -1,0 +1,43 @@
+#include "StorageManager.h"
+#include <Preferences.h>
+static const char *NVS = "spotify";
+#include "AppConfig.h"
+#if ZRODLO_TESTOWE || TEST_SERWER        // zmyslone dane trzymane osobno, zeby nie zmieszaly sie z prawdziwymi
+static const char *K_ALBUMY = "albumy_test", *K_TOKEN = "refresh_test", *K_CLIENT = "client_test", *K_BLOK = "cisza_test", *K_MIEJSCE = "miejsce_test";
+#else
+static const char *K_ALBUMY = "albumy", *K_TOKEN = "sp_refresh", *K_CLIENT = "sp_client", *K_BLOK = "sp_cisza", *K_MIEJSCE = "miejsce";
+#endif
+static bool czytajT(const char *k, char *t, size_t n) { t[0] = 0; Preferences p; if (!p.begin(NVS, true)) return false; bool ok = p.isKey(k) && p.getString(k, t, n) > 0; p.end(); return ok && t[0]; }
+static bool zapiszT(const char *k, const char *t) { Preferences p; if (!p.begin(NVS, false)) return false; bool ok = p.putString(k, t) == strlen(t); p.end(); return ok; }
+bool StorageManager::wczytajToken(char *t, size_t n) { return czytajT(K_TOKEN, t, n); }
+bool StorageManager::zapiszToken(const char *t) { return zapiszT(K_TOKEN, t); }
+void StorageManager::wczytajClientId(char *t, size_t n) { if (!czytajT(K_CLIENT, t, n)) kopiuj(t, n, CLIENT_ID); }
+bool StorageManager::zapiszClientId(const char *t) { return zapiszT(K_CLIENT, t); }
+void StorageManager::wczytajMiejsce(Miejsce &m) {
+  KOPIUJ(m.nazwa, MIEJSCE_NAZWA); m.szer = MIEJSCE_SZER; m.dl = MIEJSCE_DL; Preferences p; if (!p.begin(NVS, true)) return;
+  Miejsce n; if (p.isKey(K_MIEJSCE) && p.getBytes(K_MIEJSCE, &n, sizeof n) == sizeof n) { m = n; m.nazwa[sizeof m.nazwa - 1] = 0; } p.end();
+}
+bool StorageManager::zapiszMiejsce(const Miejsce &m) { Preferences p; if (!p.begin(NVS, false)) return false; bool ok = p.putBytes(K_MIEJSCE, &m, sizeof m) == sizeof m; p.end(); return ok; }
+uint32_t StorageManager::wczytajBlokade() { Preferences p; if (!p.begin(NVS, true)) return 0; uint32_t v = p.getUInt(K_BLOK, 0); p.end(); return v; }
+void StorageManager::zapiszBlokade(uint32_t v) { Preferences p; if (!p.begin(NVS, false)) return; p.putUInt(K_BLOK, v); p.end(); }
+
+void StorageManager::wczytaj(Ustawienia &u) { Preferences p; if (!p.begin(NVS, true)) return; u.jasnosc = p.getUChar("jasnosc", u.jasnosc); u.widok = p.getUChar("widok", u.widok); p.end(); }
+void StorageManager::zapisz(const Ustawienia &u) {
+  Preferences p; p.begin(NVS, false);
+  if (p.getUChar("jasnosc", 0) != u.jasnosc) p.putUChar("jasnosc", u.jasnosc);
+  if (p.getUChar("widok", 255) != u.widok) p.putUChar("widok", u.widok);
+  p.end();
+}
+int StorageManager::wczytajAlbumy(AlbumSummary *a, int maks) {
+  Preferences p; if (!p.begin(NVS, true)) return 0;
+  size_t n = p.getBytesLength(K_ALBUMY); int ile = 0;
+  if (n && n % sizeof(AlbumSummary) == 0 && n <= maks * sizeof(AlbumSummary) && p.getBytes(K_ALBUMY, a, n) == n) ile = n / sizeof(AlbumSummary);
+  p.end(); return ile;
+}
+void StorageManager::zapiszAlbumy(const AlbumSummary *a, int ile) { Preferences p; p.begin(NVS, false); p.putBytes(K_ALBUMY, a, ile * sizeof *a); p.end(); }
+static bool dotykZ(const char *przestrzen, float *w) {
+  Preferences p; if (!p.begin(przestrzen, true)) return false;
+  bool ok = p.getBytesLength("dotyk6") == 24 && p.getBytes("dotyk6", w, 24) == 24; p.end(); return ok;
+}
+bool StorageManager::wczytajDotyk(float w[6]) { return dotykZ(NVS, w) || dotykZ("testy", w); }
+void StorageManager::zapiszDotyk(const float w[6]) { Preferences p; p.begin(NVS, false); p.putBytes("dotyk6", w, 24); p.end(); }
