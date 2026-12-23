@@ -5,8 +5,8 @@
 <g fill="none" stroke-linejoin="round" stroke-linecap="butt">
 <path d="M330 174 H440 V84 H1290 V150 H1190" stroke="#f4f6f9" stroke-width="12"/>
 <path d="M330 174 H440 V84 H1290 V150 H1190" stroke="#15181e" stroke-width="5"/>
-<path d="M330 510 H490 V935 H1290 V870 H1190" stroke="#f4f6f9" stroke-width="12"/>
-<path d="M330 510 H490 V935 H1290 V870 H1190" stroke="#d92d2d" stroke-width="5" stroke-dasharray="11 6"/>
+<path d="M330 510 H530 V430 H930" stroke="#f4f6f9" stroke-width="12"/>
+<path d="M330 510 H530 V430 H930" stroke="#d92d2d" stroke-width="5" stroke-dasharray="11 6"/>
 <path d="M330 270 H930" stroke="#f4f6f9" stroke-width="12"/>
 <path d="M330 270 H930" stroke="#8b93a1" stroke-width="5"/>
 <path d="M330 318 H600 V390 H930" stroke="#f4f6f9" stroke-width="12"/>
@@ -95,7 +95,7 @@
 <text x="308" y="516" font-size="18" fill="#ffffff" text-anchor="end" font-weight="700">BL</text>
 <circle cx="330" cy="510" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
 <rect x="348" y="498" width="68" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
-<text x="382" y="515" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ 3V3</text>
+<text x="382" y="515" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ 16</text>
 <text x="308" y="564" font-size="18" fill="#ffffff" text-anchor="end" font-weight="700">SDO</text>
 <circle cx="330" cy="558" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
 <text x="348" y="563" font-size="14" fill="#5b6474" text-anchor="start" font-weight="400">✕ nie podłączać</text>
@@ -162,8 +162,10 @@
 <text x="893" y="395" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">RST</text>
 <text x="1172" y="396" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">12</text>
 <circle cx="1190" cy="390" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
-<text x="948" y="436" font-size="17" fill="#98a2b3" text-anchor="start" font-weight="400">16</text>
-<circle cx="930" cy="430" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
+<text x="948" y="436" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">16</text>
+<circle cx="930" cy="430" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="868" y="418" width="50" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="893" y="435" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">BL</text>
 <text x="1172" y="436" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">14</text>
 <circle cx="1190" cy="430" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
 <text x="948" y="476" font-size="17" fill="#98a2b3" text-anchor="start" font-weight="400">17</text>
@@ -226,10 +228,8 @@
 <circle cx="930" cy="870" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
 <rect x="868" y="858" width="50" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
 <text x="893" y="875" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">GND</text>
-<text x="1172" y="876" font-size="17" fill="#ffffff" text-anchor="end" font-weight="700">3V3</text>
-<circle cx="1190" cy="870" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
-<rect x="1206" y="858" width="50" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
-<text x="1231" y="875" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">BL</text>
+<text x="1172" y="876" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">3V3</text>
+<circle cx="1190" cy="870" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
 <g fill="none">
 <path d="M40 986 H100" stroke="#1f6fe0" stroke-width="5"/>
 <path d="M40 1018 H100" stroke="#dd4f97" stroke-width="5" stroke-dasharray="11 6"/>
@@ -238,7 +238,7 @@
 <text x="114" y="1023" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">przewód do dokupienia (kolor dowolny)</text>
 <circle cx="70" cy="1050" r="7" fill="#d92d2d" stroke="#1c2330" stroke-width="1.5"/>
 <text x="114" y="1055" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">piny pamięci flash: nic nie podłączać</text>
-<text x="40" y="1095" font-size="15" fill="#1c2330" text-anchor="start" font-weight="700">Sam obraz, bez dotyku: żółty prosto do 18, zielony prosto do 23, BL do 3V3. Bez płytki stykowej.</text>
+<text x="40" y="1095" font-size="15" fill="#1c2330" text-anchor="start" font-weight="700">Sam obraz, bez dotyku: żółty prosto do 18, zielony prosto do 23, BL do 16. Bez płytki stykowej.</text>
 <rect x="640" y="962" width="660" height="106" rx="10" fill="#fff3d6" stroke="#c98a00"/>
 <text x="660" y="990" font-size="15" fill="#1c2330" text-anchor="start" font-weight="700">1. Czarny to PLUS (VDD → 5V), biały to MASA (GND). Odwrotnie niż zwykle.</text>
 <text x="660" y="1019" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">2. D/C idzie do pinu 2 po lewej stronie, nie do D2 po prawej.</text>

@@ -27,9 +27,6 @@ Schemat pokazuje też enkoder EC11 (gałkę). Opis elementów: [[Ekran TFT 3.5 I
 
 ![[schemat_podlaczenia.png]]
 
-> [!warning] Schemat jest nieaktualny w jednym miejscu
-> Pokazuje `BL` podłączone do `3V3`. Od 22.12.2026 `BL` idzie do **GPIO 16**, jak w tabeli niżej.
-
 Wersja wektorowa: [[schemat_podlaczenia.svg]]
 
 Linie przerywane na schemacie to przewody, których na początku brakowało.

@@ -73,4 +73,5 @@ Powrót do: [[00 - Index]]
 - Na prośbę Filipa gałka zmienia suwak, który jest głównym elementem ekranu; pierwszy jest ekran „Jasność” ([[Ekrany i interfejs#Gałka]], [[Firmware i kod#Jak dodać ekran odtwarzania]]). Testy: 352 z 352 ekranów na komputerze i 7 z 7 na płytce z udawanymi obrotami, razem z suwakiem pod palcem i zapisem po restarcie. Wersje testowe trzymają teraz jasność osobno, więc nie zmieniają prawdziwej.
 - Filip potwierdził na prawdziwym urządzeniu: suwak głośności, gałka i gałka na ekranie „Jasność” działają.
 - Na schemacie podłączeń jest teraz enkoder EC11 ([[Podłączenie ekranu i dotyku]]). `BL` nadal jest tam narysowane do `3V3`, choć naprawdę idzie do GPIO 16.
+- Poprawiono schemat podłączeń: `BL` prowadzi teraz do GPIO 16, zgodnie z tabelą i programem.
 - Wygląd efektów sprawdzono tylko na podglądach z komputera; na ekranie trzeba je jeszcze obejrzeć.
