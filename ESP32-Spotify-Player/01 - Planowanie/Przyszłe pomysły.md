@@ -101,7 +101,7 @@ Mniejsze bufory (4 × 128 ramek, FFT z 256 próbek) dają ok. 9–10 KB. Pamię�
 
 ## Enkoder do głośności
 
-**W trakcie (23.12.2026):** program jest gotowy, podłączenie i przycisk do potwierdzenia. Połączenia: [[Sprzęt i schemat połączeń#Gałka EC11 (głośność i pauza)]], działanie: [[Ekrany i interfejs#Gałka]].
+**Zrobione (23.12.2026):** gałka jest podłączona i działa, sprawdził ją Filip. Połączenia: [[Sprzęt i schemat połączeń#Gałka EC11 (głośność i pauza)]], działanie: [[Ekrany i interfejs#Gałka]].
 
 Wspólny plan pinów dla gałki i mikrofonu:
 

@@ -129,7 +129,7 @@ flowchart LR
 
 **Cel:** Dopracowanie wizualne, fizyczne sterowanie i wygoda codziennego użytkowania.
 
-- [ ] **Rozbudowa o fizyczne przyciski + enkoder obrotowy EC11:** podpięcie do zarezerwowanych wolnych GPIO z [[Sprzęt i schemat połączeń]] i dodanie obsługi w `InputManager` (głośność na urządzeniu docelowym + przewijanie list); gałka do głośności i pauzy jest w trakcie: [[Przyszłe pomysły#Enkoder do głośności]]
+- [ ] **Rozbudowa o fizyczne przyciski + enkoder obrotowy EC11:** podpięcie do zarezerwowanych wolnych GPIO z [[Sprzęt i schemat połączeń]] i dodanie obsługi w `InputManager` (głośność na urządzeniu docelowym + przewijanie list); gałka do głośności i pauzy już działa: [[Przyszłe pomysły#Enkoder do głośności]]
 - [ ] **Rozszerzony panel WWW na ESP32:**
   - wyszukiwanie albumów przez `GET /v1/search?type=album&limit=10` z telefonu,
   - lista ulubionych presetów albumów zapisana w LittleFS (`albums.json`)

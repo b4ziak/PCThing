@@ -42,7 +42,7 @@ Powrót do: [[00 - Index]] | [[Plan działania]] | [[Decyzje i architektura]]
 | **Wyświetlacz + dotyk** | Czerwony moduł **TFT IPS 3.5" `320×480` `ILI9488`** + dotyk rezystancyjny **`XPT2046`**, slot SD (nieużywany), logika 3.3 V | ~38–55 zł | ✅ Posiadany, działa |
 | **Przewody / prototyp** | Przewody DuPont (żeńsko-żeńskie i żeńsko-męskie) + mała płytka stykowa | ~10 zł | ✅ Posiadane (lista: [[Podłączenie ekranu i dotyku]]) |
 | **Zasilanie** | Przewód USB z liniami danych + ładowarka 5V min. 1 A | posiadane | OK |
-| **Gałka** | enkoder obrotowy **EC11 z przyciskiem**, sam, bez płytki i rezystorów; 20 ząbków na obrót | posiadany | program gotowy, podłączenie do potwierdzenia |
+| **Gałka** | enkoder obrotowy **EC11 z przyciskiem**, sam, bez płytki i rezystorów; 20 ząbków na obrót | posiadany | ✅ Podłączony, działa (23.12.2026) |
 | *(Przyszłość — Etap 4+)* | 3–4 przyciski tact switch | ~5 zł | Planowane później |
 
 ---

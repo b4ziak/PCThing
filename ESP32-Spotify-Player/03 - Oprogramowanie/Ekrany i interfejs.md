@@ -41,7 +41,7 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 - Podcast: tytuł, okładka i play/pauza. Przyciski, na które Spotify nie pozwala, są szare.
 
 ### Głośność
-Zmienia głośność urządzenia, na którym gra muzyka (dodane 23.12).
+Zmienia głośność urządzenia, na którym gra muzyka (dodane 23.12, sprawdzone przez Filipa).
 
 - Mały głośnik z procentem: na „Okładce” pod wykonawcą, na „Przyciskach” między sercem a zapętlaniem. Pod wykonawcą na „Przyciskach” pole dotyku zachodziłoby na „poprzedni”. Rysunek jest inny, gdy jest wyciszone, cicho (do 50%) i głośno.
 - Dotknięcie głośnika zamienia przyciski na suwak z „−” i „+” po 5%. Pasek można przeciągać albo dotknąć w wybranym miejscu.
