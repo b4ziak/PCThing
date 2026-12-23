@@ -61,7 +61,7 @@ Powrót do: [[00 - Index]] | [[Plan działania]] | [[Decyzje i architektura]]
 
 ## 3. Narzędzie pomocnicze na PC (Etap 0 — OAuth PKCE)
 
-- **Python 3.10+** (do skryptu `tools/oauth-helper/get_token.py`)
+- **Python 3.10+** (do skryptu `tools/oauth-helper/zaloguj_spotify.py`)
 - Skrypt korzysta wyłącznie ze standardowej biblioteki Pythona (`http.server`, `urllib`, `hashlib`, `base64`, `secrets`, `webbrowser`) — **zero dodatkowych pakietów `pip`**.
 
 ---
@@ -75,7 +75,7 @@ D:\Projects\Arduino\Spotify-player\
 ├── ESP32-Spotify-Player\       ← Notatki Obsidian (ten vault)
 ├── tools\
 │   └── oauth-helper\
-│       └── get_token.py        ← Skrypt PC do OAuth PKCE (127.0.0.1:8888)
+│       └── zaloguj_spotify.py  ← Skrypt PC do OAuth PKCE (127.0.0.1:8888)
 └── firmware\
     └── esp32_spotify_player\
         ├── esp32_spotify_player.ino

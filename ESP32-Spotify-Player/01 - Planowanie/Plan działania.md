@@ -40,7 +40,7 @@ flowchart LR
 **Cel:** Mieć działające poświadczenia Spotify Web API i przetestować wszystkie wymagane endpointy jeszcze przed zakupem płytki.
 
 - [ ] Utworzyć aplikację w Spotify Developer Dashboard (**Personal Tier**, konto Premium) z Redirect URI `http://127.0.0.1:8888/callback` (szczegóły: [[Spotify API i autoryzacja]])
-- [ ] Napisać prosty skrypt pomocniczy w Pythonie (`tools/oauth-helper/get_token.py`) realizujący **OAuth 2.0 PKCE** (generuje `code_verifier`, `code_challenge`, uruchamia lokalny serwer na `127.0.0.1:8888`, wymienia `code` na `access_token` i `refresh_token`)
+- [ ] Napisać prosty skrypt pomocniczy w Pythonie (`tools/oauth-helper/zaloguj_spotify.py`) realizujący **OAuth 2.0 PKCE** (generuje `code_verifier`, `code_challenge`, uruchamia lokalny serwer na `127.0.0.1:8888`, wymienia `code` na `access_token` i `refresh_token`)
 - [ ] Przetestować na PC (skryptem / `curl`) kluczowe operacje:
   - `GET /v1/me/player/devices`
   - `PUT /v1/me/player/play`, `PUT /v1/me/player/pause`, `POST /v1/me/player/next`, `POST /v1/me/player/previous`
