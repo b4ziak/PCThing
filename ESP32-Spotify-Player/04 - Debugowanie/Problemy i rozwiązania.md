@@ -64,3 +64,4 @@ Po zmianie `firmware/tft-screen-testy/config/User_Setup.h` skopiuj go ponownie d
 
 | Problem | Przyczyna | Rozwiązanie |
 | :--- | :--- | :--- |
+| Przy wyłączonym „Przesuwaniu elementów” okładka i napisy po 5 minutach stają gdzie indziej | przełącznik zatrzymywał tylko kolejne zmiany układu, ale samo wejście w spokojny widok używało osobnego układu z innymi miejscami | przy wyłączonym przesuwaniu zostaje zwykły układ, a znikają tylko przyciski i ikony (`schowane` w `DisplayManager.cpp`) |

@@ -22,6 +22,7 @@ public:
   bool spokojny() const { return spokoj; }
   const Ustawienia &ustawienia() const { return ust; }
   int idWidoku() const { return wid->id; }
+  bool bezPrzyciskow() const { return cichy || schowane; }
   int cichyUklad() const { return cichy ? uklad : -1; }        // -1: zwykly widok
   int ileAlbumow() const { return nAlb; }
   const AlbumSummary &album(int i) const { return alb[i]; }

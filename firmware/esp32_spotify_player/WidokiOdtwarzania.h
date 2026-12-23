@@ -23,6 +23,7 @@ struct KontekstWidoku {
   uint32_t teraz = 0, utworOd = 0, przesunMs = 0;
   bool spokoj = false;        // 2 min bez dotyku: rysowac ciemniej
   bool cichy = false;         // 5 min bez dotyku: bez przyciskow, w ukladzie nr "uklad"
+  bool schowane = false;      // to samo przy wylaczonym przesuwaniu: zwykly uklad w szarych kolorach, tylko bez przyciskow
   int uklad = 0;
   bool pasekZajety = false;   // na dole stoi komunikat o drobnym bledzie
   int pokSek = -1, przT = 0, przW = 0;
@@ -32,7 +33,7 @@ struct Widok {
   uint8_t id;                 // zapisywany w pamieci plytki: nigdy nie zmieniac ani nie uzywac drugi raz. 0 i 1 to numery sprzed menu
   const char *tytul;          // krotki, do menu
   void (*miniatura)(Plotno &p, int x, int y);                              // rysunek MINI_W x MINI_H do menu
-  void (*rysuj)(KontekstWidoku &k, Plotno &p);                             // calosc razem z tlem; gorne ikony i godzine dorysowuje program
+  void (*rysuj)(KontekstWidoku &k, Plotno &p);                             // calosc razem z tlem, przy k.schowane bez przyciskow; gorne ikony i godzine dorysowuje program
   void (*odswiez)(KontekstWidoku &k, const PlayerState &bylo);             // co obieg petli: k.maluj() tylko tego, co sie zmienilo, takze w spokojnym widoku
   void (*dotyk)(KontekstWidoku &k, int x, int y);                          // poza gornymi ikonami
   Obszar (*okladka)(const KontekstWidoku &k);                              // gdzie ma stanac okladka 200 px, nullptr: ekran bez okladki

@@ -45,7 +45,7 @@ template <const Uklad &U> static void rysuj(KontekstWidoku &k, Plotno &p) {
   p.tekstPrzesuwany(b.czcionka, s.jestUtwor ? s.wykonawca : "Wybierz album", b.pole.x, b.pole.y + b.linia, b.pole.w, k.przW, SZARY);
 
   bool wolno[5] = {s.wolnoPolubic, s.wolnoPrev, s.jestUtwor, s.wolnoNext, s.wolnoPowtarzac};
-  for (int i = 0; i < 5; i++) {
+  if (!k.schowane) for (int i = 0; i < 5; i++) {
     const Przycisk &g = U.p[i]; uint32_t kol = wolno[i] ? BIALY : CIEMNY;
     p.kolo(g.x, g.y, g.r, i == P_PLAY ? kol : mieszajKolory(p.kolorTla(g.y), BIALY, wolno[i] ? 0.13f : 0.05f));
     if (i == P_PLAY) p.ikona(s.gra ? (d ? IK_PAUZA_D : IK_PAUZA_M) : (d ? IK_PLAY_D : IK_PLAY_M), g.x, g.y, CZARNY);
@@ -77,7 +77,7 @@ template <const Uklad &U> static void rysujCichy(KontekstWidoku &k, Plotno &p) {
 }
 template <const Uklad &U> static void odswiez(KontekstWidoku &k, const PlayerState &b) {
   const PlayerState &s = k.sp.stan();
-  if (!k.cichy) {
+  if (!k.cichy && !k.schowane) {
     if (s.gra != b.gra) k.maluj(polePrzycisku(U.p[P_PLAY]));
     if (s.polubiony != b.polubiony || s.wolnoPolubic != b.wolnoPolubic) k.maluj(polePrzycisku(U.p[P_SERCE]));
     if (s.powtarzanie != b.powtarzanie || s.wolnoPowtarzac != b.wolnoPowtarzac) k.maluj(polePrzycisku(U.p[P_PETLA]));

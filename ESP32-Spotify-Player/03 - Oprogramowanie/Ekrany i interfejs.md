@@ -54,7 +54,7 @@ Otwiera je mała szara zębatka na górze menu „Wybierz ekran” (zmiana z 23.
 | Ustawienie | Włączone (domyślnie) | Wyłączone |
 |---|---|---|
 | Wygaszacz (zegar) | zegar po 2 minutach bez muzyki, po kolejnych 30 ekran gaśnie | zegar się nie pojawia; zostaje ekran odtwarzania, a ekran gaśnie po 30 minutach bez muzyki i dotyku |
-| Przesuwanie elementów | zegar co minutę i spokojny widok co jakiś czas zmieniają miejsce | wszystko stoi w miejscu: zegar na środku, spokojny widok w jednym układzie; mogą zostawać ślady |
+| Przesuwanie elementów | zegar co minutę i spokojny widok co jakiś czas zmieniają miejsce | wszystko stoi w miejscu: zegar na środku, a po 5 minutach z ekranu odtwarzania znikają tylko przyciski i ikony; mogą zostawać ślady |
 
 Bez wygaszacza:
 - ekran odtwarzania szarzeje po 2 minutach i przechodzi w spokojny widok po 5, także na pauzie i gdy nic nie gra (wtedy widać „Nic nie gra” i godzinę);
@@ -72,7 +72,8 @@ Bez wygaszacza:
 | 2–5 min | przyciski, ikony, tytuł i godzina szarzeją; dotyk działa od razu, a nowy utwór przywraca kolory |
 | od 5 min | spokojny widok bez przycisków i ikon: okładka, tytuł, wykonawca, godzina i pasek postępu |
 
-- Spokojny widok zmienia układ przy każdym utworze i najrzadziej co 5 minut (chyba że przesuwanie jest wyłączone). Z okładką są 2 układy (okładka po prawej i po lewej), bez okładki 4.
+- Spokojny widok zmienia układ przy każdym utworze i najrzadziej co 5 minut. Z okładką są 2 układy (okładka po prawej i po lewej), bez okładki 4.
+- Gdy przesuwanie elementów jest wyłączone, układ się nie zmienia: okładka, napisy, godzina i pasek zostają dokładnie tam, gdzie na zwykłym ekranie, także po zmianie utworu i po dotyku. Za długi tytuł nadal się przewija.
 - Pierwszy dotyk w spokojnym widoku tylko przywraca przyciski. Błąd wymagający działania też go przerywa.
 - Czasy: `SPOKOJ_PO_MS`, `CICHY_PO_MS` i `CICHY_RUCH_MS` w `AppConfig.h`.
 

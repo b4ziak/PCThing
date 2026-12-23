@@ -86,9 +86,9 @@ cmd("e 0 4000"); cmd("d 390 28"); cmd("d 376 24"); d = cmd("s"); w, d = do(lambd
 srv("gra 0"); do(lambda d: d["gra"] == "0", 40)
 for wyg in (1, 0):
     for ruch in (1, 0):
-        cmd("o 600000 600000"); cmd("u 3000 6000 4000"); b, p = ustaw(wyg, ruch); ok(b, f"[wygaszacz {wyg}, ruch {ruch}] ustawione, wolne/blok w ustawieniach {p}"); cmd("o 9000 9000" if wyg else "o 9000 22000"); cmd("d 100 310", 0); ekr = set(); ukl = set(); T = time.time(); d = cmd("s", 0)
-        while time.time() < T + 40 and d["zgaszony"] == "0": ekr.add(d["ekran"]); ukl.add(d["uklad"]); czekaj(.7); d = cmd("s", 0)
-        t = time.time() - T; dobrze = d["zgaszony"] == "1" and d["pwm"] == "0" and d["spi"] == "1" and ("6" in ekr if wyg else ekr == {"1"} and 19 < t < 27 and ukl >= {"-1", "0"} and (len(ukl) > 2) == bool(ruch)); ok(dobrze, f"  pauza: zgasl po {t:.0f} s, ekrany {sorted(ekr)}, uklady {sorted(ukl)}")
+        cmd("o 600000 600000"); cmd("u 3000 6000 4000"); b, p = ustaw(wyg, ruch); ok(b, f"[wygaszacz {wyg}, ruch {ruch}] ustawione, wolne/blok w ustawieniach {p}"); cmd("o 9000 9000" if wyg else "o 9000 22000"); cmd("d 100 310", 0); ekr = set(); ukl = set(); chow = set(); T = time.time(); d = cmd("s", 0)
+        while time.time() < T + 40 and d["zgaszony"] == "0": ekr.add(d["ekran"]); ukl.add(d["uklad"]); chow.add(d["chow"]); czekaj(.7); d = cmd("s", 0)
+        t = time.time() - T; dobrze = d["zgaszony"] == "1" and d["pwm"] == "0" and d["spi"] == "1" and ("6" in ekr if wyg else ekr == {"1"} and 19 < t < 27 and chow == {"0", "1"} and (ukl > {"-1", "0"} if ruch else ukl == {"-1"})); ok(dobrze, f"  pauza: zgasl po {t:.0f} s, ekrany {sorted(ekr)}, uklady {sorted(ukl)}")
         if wyg == ruch: cmd("d 240 252", 1); d = cmd("s"); ok(d["zgaszony"] == "0" and d["ekran"] == "1" and d["gra"] == "0" and int(d["pwm"]) > 0, "  dotyk tylko budzi")
         else: srv("gra 1"); w, d = do(lambda d: d["zgaszony"] == "0", 50); ok(w and d["ekran"] == "1" and d["gra"] == "1" and int(d["pwm"]) > 0, "  muzyka budzi"); srv("gra 0"); do(lambda d: d["gra"] == "0", 40)
 cmd("o 600000 600000"); cmd("u 120000 300000 300000"); srv("gra 1"); do(lambda d: d["gra"] == "1", 50)

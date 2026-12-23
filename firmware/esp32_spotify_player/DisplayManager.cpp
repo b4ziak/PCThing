@@ -25,7 +25,7 @@ void DisplayManager::start(uint32_t ms, const Ustawienia &u, const AlbumSummary 
   maluj(CALY); podswietl();
 }
 void DisplayManager::idz(Ekran n) {
-  uspiony = spokoj = cichy = false; dotykOd = jasnyOd = teraz; if (n == Ekran::ZEGAR) zegarOd = teraz;
+  uspiony = spokoj = cichy = schowane = false; dotykOd = jasnyOd = teraz; if (n == Ekran::ZEGAR) zegarOd = teraz;
   budz();
   if (n == Ekran::ODTWARZANIE) { utworOd = teraz; pokSek = -1; }
   if (n == Ekran::START) { startMs = teraz; blad = Blad::BRAK; }
@@ -126,7 +126,7 @@ void DisplayManager::sprawdzZegar() {
   if (zgas || sp.stan().gra || teraz - aktywnosc < (ust.wygaszacz ? limit : limitZgas)) return;
   poprzedni = e == Ekran::WIDOKI || e == Ekran::USTAWIENIA ? Ekran::ODTWARZANIE : e;
   if (ust.wygaszacz) { idz(Ekran::ZEGAR); return; }
-  e = Ekran::ZEGAR; uspiony = true; spokoj = cichy = false; podswietl();      // bez wygaszacza: od razu stan "zegar zgasl", samego zegara nikt nie zobaczy
+  e = Ekran::ZEGAR; uspiony = true; spokoj = cichy = schowane = false; podswietl();      // bez wygaszacza: od razu stan "zegar zgasl", samego zegara nikt nie zobaczy
 }
 void DisplayManager::sprawdzMenu() {      // zostawione menu samo wraca do odtwarzania, zeby nie stalo w miejscu
 #if TRYB_TESTOWY
@@ -145,13 +145,13 @@ uint32_t DisplayManager::ruchCichego() const {
   return CICHY_RUCH_MS;
 #endif
 }
-void DisplayManager::nastepnyUklad() { if (ust.ruch) uklad = (uklad + 1) % wid->ileCichych; ukladOd = teraz; }
+void DisplayManager::nastepnyUklad() { uklad = (uklad + 1) % wid->ileCichych; ukladOd = teraz; }
 void DisplayManager::tickOdtwarzanie() {
   if (zgas) return;
   const PlayerState &s = sp.stan();
   if (strcmp(s.utworId, pok.utworId) || strcmp(s.album.okladka, pok.album.okladka) || s.podcast != pok.podcast || s.jestUtwor != pok.jestUtwor) {
     bool inny = strcmp(s.utworId, pok.utworId); utworOd = teraz;
-    if (!cichy) { jasnyOd = teraz; spokoj = false; } else if (inny) nastepnyUklad();
+    if (cichy) { if (inny) nastepnyUklad(); } else if (!schowane) { jasnyOd = teraz; spokoj = false; }
     maluj(CALY); return;
   }
 #if TRYB_TESTOWY
@@ -160,8 +160,10 @@ void DisplayManager::tickOdtwarzanie() {
   uint32_t limit = SPOKOJ_PO_MS, limitC = CICHY_PO_MS;
 #endif
   if (cichy) {      // okladki nie ma w pamieci: uklad zmieni sie dopiero z nastepnym utworem
-    if (ust.ruch && teraz - ukladOd >= ruchCichego() && (!wid->okladka || sp.okladkaGotowa(s.album.okladka))) { nastepnyUklad(); maluj(CALY); return; }
-  } else if (((s.gra && s.jestUtwor) || !ust.wygaszacz) && teraz - dotykOd >= limitC) { cichy = true; spokoj = false; uklad = 0; ukladOd = teraz; maluj(CALY); return; }
+    if (teraz - ukladOd >= ruchCichego() && (!wid->okladka || sp.okladkaGotowa(s.album.okladka))) { nastepnyUklad(); maluj(CALY); return; }
+  } else if (!schowane && ((s.gra && s.jestUtwor) || !ust.wygaszacz) && teraz - dotykOd >= limitC) {
+    if (!ust.ruch) { schowane = spokoj = true; malujBezOkladki(); return; }      // nic nie zmienia miejsca, znikaja tylko przyciski
+    cichy = true; spokoj = false; uklad = 0; ukladOd = teraz; maluj(CALY); return; }
   else if (!spokoj && teraz - jasnyOd >= limit) { spokoj = true; malujBezOkladki(); }
   PlayerState bylo = pok; pok = s; wid->odswiez(*this, bylo);
 }
@@ -214,7 +216,7 @@ void DisplayManager::maluj(Obszar o) {
   okladki(o);
 }
 void DisplayManager::malujBezOkladki() {      // okladka nie mruga
-  if (!wid->okladka) { maluj(CALY); return; }
+  if (!wid->okladka) { maluj({0, 0, 480, 160}); maluj({0, 160, 480, 160}); return; }      // dwie czesci, bo maluj(CALY) cofa przewijany tytul
   Obszar o = wid->okladka(*this); int px = o.x + o.w, py = o.y + o.h;
   if (o.y > 0) maluj({0, 0, 480, o.y});
   if (o.x > 0) maluj({0, o.y, o.x, o.h});
@@ -231,7 +233,7 @@ void DisplayManager::tresc(Plotno &p) {
   if (e != Ekran::ODTWARZANIE) p.tlo(TLO, TLO);
   switch (e) {
     case Ekran::START: p.ikona(IK_WIFI, 240, 120, ZIELONY); p.tekst(Czcionka::NAGLOWEK, "Łączę z Wi-Fi…", 240, 190, BIALY, Rowno::SRODEK); break;
-    case Ekran::ODTWARZANIE: if (cichy) wid->rysujCichy(*this, p); else { wid->rysuj(*this, p); gorneIkony(p); } break;
+    case Ekran::ODTWARZANIE: if (cichy) wid->rysujCichy(*this, p); else { wid->rysuj(*this, p); if (!schowane) gorneIkony(p); } break;
     case Ekran::ALBUMY: rysAlbumy(p); break;
     case Ekran::UTWORY: rysUtwory(p); break;
     case Ekran::URZADZENIA: rysUrzadzenia(p); break;
@@ -362,9 +364,10 @@ void DisplayManager::gest(Gest g, int x, int y) {
   if (g == Gest::RUCH) { if (naSuwaku) suwak(x); return; }
   if (zgas || e == Ekran::ZEGAR) {          // pierwsze dotkniecie tylko budzi
     ignoruj = true; zgas = false;
-    if (e == Ekran::ZEGAR) idz(poprzedni); else { budz(); jasnyOd = teraz; spokoj = cichy = false; maluj(CALY); podswietl(); }
+    if (e == Ekran::ZEGAR) idz(poprzedni); else { budz(); jasnyOd = teraz; spokoj = cichy = schowane = false; maluj(CALY); podswietl(); }
     return;
   }
+  if (schowane) { ignoruj = true; schowane = spokoj = false; malujBezOkladki(); return; }
   if (cichy) { ignoruj = true; cichy = spokoj = false; maluj(CALY); return; }      // przyciskow nie widac, wiec dotyk tylko je przywraca
   bool byl = spokoj; spokoj = false; dotkniecie(x, y);
   if (byl && e == Ekran::ODTWARZANIE) malujBezOkladki();
