@@ -25,7 +25,7 @@ void DisplayManager::start(uint32_t ms, const Ustawienia &u, const AlbumSummary 
   maluj(CALY); podswietl();
 }
 void DisplayManager::idz(Ekran n) {
-  uspiony = spokoj = cichy = schowane = false; dotykOd = jasnyOd = teraz; if (n == Ekran::ZEGAR) zegarOd = teraz;
+  sg.schowaj(); uspiony = spokoj = cichy = schowane = false; dotykOd = jasnyOd = teraz; if (n == Ekran::ZEGAR) zegarOd = teraz;
   budz();
   if (n == Ekran::ODTWARZANIE) { utworOd = teraz; pokSek = -1; }
   if (n == Ekran::START) { startMs = teraz; blad = Blad::BRAK; }
@@ -68,7 +68,7 @@ void DisplayManager::scalAlbumy() {
 
 // ---------- petla ----------
 void DisplayManager::tick(uint32_t ms) {
-  teraz = ms; sp.tick(ms); const PlayerState &s = sp.stan();
+  teraz = ms; sp.tick(ms); glos.tick(ms); const PlayerState &s = sp.stan();
   uint32_t m = pl.sekundy() / 60; if (m != minuta && e != Ekran::ZEGAR && !zgas) { minuta = m; maluj(cichy ? wid->godzinaCicha(*this) : MALY_ZEGAR); }
   if (e == Ekran::START) {
     StanWifi w = pl.wifi();
@@ -90,7 +90,7 @@ void DisplayManager::tick(uint32_t ms) {
   bylaGra = s.gra;
   if (s.gra && !s.podcast && s.album.id[0] && strcmp(ostAlbum, s.album.id)) { KOPIUJ(ostAlbum, s.album.id); scalAlbumy(); if (e == Ekran::ALBUMY) maluj(CALY); }
 
-  sprawdzBledy(); pasekZajety = bladDrobny(blad); sprawdzZegar(); sprawdzMenu();
+  sprawdzBledy(); pasekZajety = bladDrobny(blad) || sg.jestNapis(); sprawdzZegar(); sprawdzMenu();
   switch (e) {
     case Ekran::ODTWARZANIE: tickOdtwarzanie(); break;
     case Ekran::UTWORY: { static bool byly = true; bool g = sp.utworyGotowe(wybrany.id); if (g && !byly) maluj(CALY); byly = g; break; }
@@ -148,6 +148,7 @@ uint32_t DisplayManager::ruchCichego() const {
 void DisplayManager::nastepnyUklad() { uklad = (uklad + 1) % wid->ileCichych; ukladOd = teraz; }
 void DisplayManager::tickOdtwarzanie() {
   if (zgas) return;
+  sg.tick(wid->glosnosc);
   const PlayerState &s = sp.stan();
   if (strcmp(s.utworId, pok.utworId) || strcmp(s.album.okladka, pok.album.okladka) || s.podcast != pok.podcast || s.jestUtwor != pok.jestUtwor) {
     bool inny = strcmp(s.utworId, pok.utworId); utworOd = teraz;
@@ -161,7 +162,8 @@ void DisplayManager::tickOdtwarzanie() {
 #endif
   if (cichy) {      // okladki nie ma w pamieci: uklad zmieni sie dopiero z nastepnym utworem
     if (teraz - ukladOd >= ruchCichego() && (!wid->okladka || sp.okladkaGotowa(s.album.okladka))) { nastepnyUklad(); maluj(CALY); return; }
-  } else if (!schowane && ((s.gra && s.jestUtwor) || !ust.wygaszacz) && teraz - dotykOd >= limitC) {
+  } else if (suwak) {}      // ktos wlasnie ustawia glosnosc
+  else if (!schowane && ((s.gra && s.jestUtwor) || !ust.wygaszacz) && teraz - dotykOd >= limitC) {
     if (!ust.ruch) { schowane = spokoj = true; malujBezOkladki(); return; }      // nic nie zmienia miejsca, znikaja tylko przyciski
     cichy = true; spokoj = false; uklad = 0; ukladOd = teraz; maluj(CALY); return; }
   else if (!spokoj && teraz - jasnyOd >= limit) { spokoj = true; malujBezOkladki(); }
@@ -233,7 +235,7 @@ void DisplayManager::tresc(Plotno &p) {
   if (e != Ekran::ODTWARZANIE) p.tlo(TLO, TLO);
   switch (e) {
     case Ekran::START: p.ikona(IK_WIFI, 240, 120, ZIELONY); p.tekst(Czcionka::NAGLOWEK, "Łączę z Wi-Fi…", 240, 190, BIALY, Rowno::SRODEK); break;
-    case Ekran::ODTWARZANIE: if (cichy) wid->rysujCichy(*this, p); else { wid->rysuj(*this, p); if (!schowane) gorneIkony(p); } break;
+    case Ekran::ODTWARZANIE: if (cichy) wid->rysujCichy(*this, p); else { wid->rysuj(*this, p); if (!schowane) { gorneIkony(p); if (wid->glosnosc) sg.rysuj(p, *wid->glosnosc); } } break;
     case Ekran::ALBUMY: rysAlbumy(p); break;
     case Ekran::UTWORY: rysUtwory(p); break;
     case Ekran::URZADZENIA: rysUrzadzenia(p); break;
@@ -247,6 +249,7 @@ void DisplayManager::tresc(Plotno &p) {
     default: break;
   }
   if (!cichy) malyZegar(p);
+  if (sg.jestNapis() && e == Ekran::ODTWARZANIE && !bladDrobny(blad)) sg.rysujNapis(p);
   if (bladDrobny(blad) && e != Ekran::BLAD) {
     p.ramka(0, 288, 480, 32, 0, 0x7A4B00);
     const char *k = sp.kodBledu(); char b[96];
@@ -359,9 +362,9 @@ void DisplayManager::rysLogowanie(Plotno &p) {
 void DisplayManager::gest(Gest g, int x, int y) {
   x = x < 0 ? 0 : x > 479 ? 479 : x; y = y < 0 ? 0 : y > 319 ? 319 : y;
   aktywnosc = dotykOd = jasnyOd = teraz;
-  if (g == Gest::PUSZCZENIE) { ignoruj = false; if (naSuwaku && jasnoscZmieniona) pl.zapiszUstawienia(ust); naSuwaku = jasnoscZmieniona = false; return; }
+  if (g == Gest::PUSZCZENIE) { ignoruj = false; sg.puszczenie(); if (naSuwaku && jasnoscZmieniona) pl.zapiszUstawienia(ust); naSuwaku = jasnoscZmieniona = false; return; }
   if (ignoruj) return;
-  if (g == Gest::RUCH) { if (naSuwaku) suwak(x); return; }
+  if (g == Gest::RUCH) { if (naSuwaku) suwakJasnosci(x); else sg.ruch(x); return; }
   if (zgas || e == Ekran::ZEGAR) {          // pierwsze dotkniecie tylko budzi
     ignoruj = true; zgas = false;
     if (e == Ekran::ZEGAR) idz(poprzedni); else { budz(); jasnyOd = teraz; spokoj = cichy = schowane = false; maluj(CALY); podswietl(); }
@@ -372,7 +375,7 @@ void DisplayManager::gest(Gest g, int x, int y) {
   bool byl = spokoj; spokoj = false; dotkniecie(x, y);
   if (byl && e == Ekran::ODTWARZANIE) malujBezOkladki();
 }
-void DisplayManager::suwak(int x) {
+void DisplayManager::suwakJasnosci(int x) {
   int j = 10 + (x - SUWAK.x) * 90 / SUWAK.w; j = j < 10 ? 10 : j > 100 ? 100 : j;
   if (j == ust.jasnosc) return;
   ust.jasnosc = j; jasnoscZmieniona = true; podswietl(); maluj({20, 66, 440, 92});
@@ -411,7 +414,7 @@ void DisplayManager::dotkniecie(int x, int y) {
       break;
     }
     case Ekran::JASNOSC:
-      if (wObszarze({0, 104, 480, 76}, x, y)) { naSuwaku = true; suwak(x); }
+      if (wObszarze({0, 104, 480, 76}, x, y)) { naSuwaku = true; suwakJasnosci(x); }
       else if (wObszarze(MIEJSCE, x, y)) { if (pl.wifi() == StanWifi::POLACZONE) { setupPogody = true; pl.setupOtworz(); idz(Ekran::LOGOWANIE); } }
       else if (wObszarze(WYGAS, x, y)) { zgas = ignoruj = true; e = Ekran::ODTWARZANIE; podswietl(); }
       break;
@@ -428,6 +431,7 @@ void DisplayManager::dotkniecie(int x, int y) {
   }
 }
 void DisplayManager::dotOdtwarzanie(int x, int y) {
+  if (wid->glosnosc && sg.dotkniecie(*wid->glosnosc, x, y)) return;
   if (y < 58) for (int i = 0; i < 4; i++) if (abs(x - GORNE_X[i]) <= 24) {
     if (i == 0) idz(Ekran::ALBUMY);
     else if (i == 1) idz(Ekran::URZADZENIA);

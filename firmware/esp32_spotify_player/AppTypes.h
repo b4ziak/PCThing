@@ -24,6 +24,9 @@ struct PlayerState {
   Powtarzanie powtarzanie;
   bool polubiony;
   bool wolnoPrev, wolnoNext, wolnoPowtarzac, wolnoPolubic;   // czego Spotify teraz nie blokuje
+  uint32_t urzadzenie;                 // skrot id urzadzenia, na ktorym gra; 0: nie ma zadnego
+  int8_t glosnosc; bool wolnoGlosnosc; // procent tego urzadzenia, -1: nieznany
+  uint8_t odmowyGlosnosci;             // rosnie, gdy urzadzenie odrzucilo zmiane glosnosci
 };
 
 enum class Blad : uint8_t { BRAK, ZA_DUZO_ZAPYTAN, SPOTIFY_CHWILOWY, BRAK_WIFI, TOKEN, BRAK_URZADZENIA, BRAK_PREMIUM, BRAK_TOKENA };
@@ -39,9 +42,10 @@ enum class CommandType : uint8_t {
   FETCH_ALBUM_TRACKS,    // id: album
   FETCH_DEVICES,
   TRANSFER_DEVICE,       // id: urzadzenie
+  SET_VOLUME,            // wartosc: 0..100, posrednia: w trakcie krecenia, wolno ja pominac
   RETRY
 };
-struct SpotifyCommand { CommandType typ; int wartosc; char id[44]; char id2[24]; };
+struct SpotifyCommand { CommandType typ; int wartosc; char id[44]; char id2[24]; bool posrednia; };
 
 struct Pogoda { uint8_t kod; int8_t temp; uint8_t chmury, wiatr; };     // kod pogody WMO, stopnie C, zachmurzenie %, wiatr km/h
 struct Miejsce { char nazwa[40]; float szer, dl; };                    // dla pogody oraz wschodu i zachodu slonca

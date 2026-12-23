@@ -4,6 +4,7 @@
 #include <signal.h>
 #include <thread>
 #include "Rysowanie.h"
+#include "Glosnosc.h"
 #include "SpotifyWorker.h"
 #include "serwer.h"
 static std::atomic<bool> brakPamieci{false};          // udaje brak pamieci przy jednym wiekszym kawalku
@@ -81,7 +82,7 @@ static void seria() {
 }
 static void blokada() {          // tylko w wersji z -DTEST_PROBA=1
   nowy(); czekaj(2000); cmd(CommandType::TOGGLE_PLAY_PAUSE); czekaj(1000); cmd(CommandType::NEXT_TRACK); czekaj(1000); cmd(CommandType::PREV_TRACK); czekaj(1000); cmd(CommandType::SEEK_ZERO); czekaj(1000); cmd(CommandType::SET_REPEAT, 1); czekaj(1000); cmd(CommandType::SET_LIKED, 1); czekaj(1000); cmd(CommandType::SET_LIKED, 0); czekaj(1000);
-  cmd(CommandType::PLAY_ALBUM, 0, "album3"); czekaj(1000); cmd(CommandType::PLAY_ALBUM_TRACK, 0, "album3", "utwor3_1"); czekaj(1000); cmd(CommandType::TRANSFER_DEVICE, 0, "d1"); czekaj(1000); cmd(CommandType::FETCH_RECENT); czekaj(2000);
+  cmd(CommandType::PLAY_ALBUM, 0, "album3"); czekaj(1000); cmd(CommandType::PLAY_ALBUM_TRACK, 0, "album3", "utwor3_1"); czekaj(1000); cmd(CommandType::TRANSFER_DEVICE, 0, "d1"); czekaj(1000); cmd(CommandType::SET_VOLUME, 30); czekaj(1000); cmd(CommandType::FETCH_RECENT); czekaj(2000);
   ok(S.ile("PUT ") == 0 && S.ile("DELETE ") == 0 && S.ile("POST /v1") == 0 && S.ile("POST /api/token") == 1, "tryb tylko do odczytu: zadne polecenie nie dotarlo do serwera"); ok(S.ile("recently") == 1 && w->stan().gra && bl(Blad::BRAK), "  odczyt dziala dalej");
 }
 static void cisza() {
@@ -113,6 +114,39 @@ static void odmowy() {
   S.awaria(Aw::STATUS, 1, 403, "", "{\"error\":{\"status\":403,\"message\":\"Player command failed: Premium required\",\"reason\":\"PREMIUM_REQUIRED\"}}", "/pause"); cmd(CommandType::TOGGLE_PLAY_PAUSE); czekaj(1500); ok(bl(Blad::BRAK_PREMIUM), "403 Premium"); cmd(CommandType::RETRY); czekaj(1000); ok(bl(Blad::BRAK), "  Sprobuj ponownie");
   S.awaria(Aw::STATUS, 1, 403, "", "{\"error\":{\"status\":403,\"message\":\"Restriction violated\",\"reason\":\"UNKNOWN\"}}", "/pause"); cmd(CommandType::TOGGLE_PLAY_PAUSE); czekaj(1500); ok(bl(Blad::BRAK) && w->stan().gra, "403 bez Premium w tresci: wraca prawdziwy stan");
 }
+// glosnosc: ten sam kontroler, ktorego uzywa suwak
+static Glosnosc *G;
+static void gczekaj(uint32_t t, std::function<void()> f = nullptr, uint32_t co = 50) { uint32_t k = wirt() + t, n = wirt(); while ((int32_t)(k - wirt()) > 0) { w->tick(0); G->tick(wirt()); if (f && (int32_t)(wirt() - n) >= 0) { f(); n += co; } usleep(300); } w->tick(0); }
+static void gnowy() { nowy(); delete G; G = new Glosnosc(*w); { std::lock_guard<std::recursive_mutex> g(S.m); S.glosnosc = 45; S.moze = 1; S.urz = "d0"; } gczekaj(2000); }
+static std::vector<std::pair<uint32_t, int>> gl(uint32_t od = 0) { std::lock_guard<std::recursive_mutex> g(S.m); std::vector<std::pair<uint32_t, int>> r; for (auto &x : S.z) if (x.ms >= od && x.sciezka.find("/volume") != std::string::npos) r.push_back({x.ms, atoi(S.param(x.sciezka, "volume_percent").c_str())}); return r; }
+static void glosnosc() {
+  gnowy(); auto &s = w->stan(); ok(s.glosnosc == 45 && s.wolnoGlosnosc && s.urzadzenie && G->poziom() == 45, "poziom odczytany"); ok(gl().empty(), "  samo patrzenie nic nie wysyla");
+  uint32_t t = wirt(); G->ustaw(60); ok(G->poziom() == 60, "nowy poziom widoczny od razu"); gczekaj(1500); auto z = gl(t); ok(z.size() == 1 && z[0].second == 60 && z[0].first - t < 300 && S.glosnosc == 60, "jedno stukniecie: jedno polecenie"); ok(S.ile("PUT /v1/me/player/volume?volume_percent=60") == 1, "  adres zgodny z dokumentacja");
+  // przeciaganie 3 s
+  t = wirt(); int v = 80; gczekaj(3000, [&] { G->ustaw(v = v > 5 ? v - 1 : v); }); uint32_t kon = wirt(); gczekaj(2500); z = gl(t); uint32_t naj = 99999; for (size_t i = 1; i + 1 < z.size(); i++) naj = std::min(naj, z[i].first - z[i - 1].first); printf("     3 s przeciagania: %zu polecen, najkrotszy odstep %u ms, koncowa %d po %d ms\n", z.size(), naj, z.back().second, (int)(z.back().first - kon)); ok(z.size() <= 6 && z.size() >= 4 && naj >= 600, "przeciaganie: nie czesciej niz co 700 ms"); ok(z.back().second == v && S.glosnosc == v && (int)(z.back().first - kon) < 800, "  wartosc koncowa wyslana po zatrzymaniu"); bool mal = true; for (size_t i = 1; i < z.size(); i++) mal = mal && z[i].second <= z[i - 1].second; ok(mal, "  bez kolejki starych wartosci");
+  // odpytanie w trakcie: serwer dlugo oddaje stara wartosc
+  gnowy(); { bool skok = false; int p0 = S.ile("GET /v1/me/player?"); v = 45; gczekaj(9000, [&] { G->ustaw(v = v < 95 ? v + 1 : 45); }); skok = false; gczekaj(400); { std::lock_guard<std::recursive_mutex> g(S.m); S.glosnosc = 45; } int cel = G->poziom(); cmd(CommandType::SET_REPEAT, 1); gczekaj(2300, [&] { skok = skok || G->poziom() != cel; }, 1); int p = S.ile("GET /v1/me/player?") - p0; ok(p >= 3 && !skok, "odpytania w trakcie i zaraz po (" + std::to_string(p) + ") nie cofaja suwaka"); gczekaj(9000); ok(G->poziom() == 45, "  a po 3 s liczy sie znowu to, co mowi Spotify"); }
+  gnowy(); { std::lock_guard<std::recursive_mutex> g(S.m); S.glosnosc = 80; } gczekaj(6500); ok(G->poziom() == 80, "zmiana z telefonu widoczna"); ok(gl().empty(), "  bez wysylania czegokolwiek");
+  // pierwszenstwo
+  gnowy(); { v = 45; int k = 0; gczekaj(2000, [&] { G->ustaw(v = v < 95 ? v + 1 : 45); if (++k == 20) cmd(CommandType::NEXT_TRACK); if (k == 30) cmd(CommandType::TOGGLE_PLAY_PAUSE); }); gczekaj(3000); ok(S.ile("POST /v1/me/player/next") == 1 && S.ile("/pause") == 1 && S.glosnosc == v, "stukniecia w trakcie przeciagania dochodza"); }
+  gnowy(); v = 45; t = wirt(); gczekaj(90000, [&] { G->ustaw(v = v < 95 ? v + 1 : 45); }); { int n = (int)gl(t).size(), p = S.ile("GET /v1/me/player?", t); uint32_t t1 = wirt(); cmd(CommandType::NEXT_TRACK); gczekaj(700, [&] { G->ustaw(v = v < 95 ? v + 1 : 45); }); ok(S.ile("POST /v1/me/player/next", t1) == 1, "90 s przeciagania: nastepny dziala od razu"); gczekaj(1500); printf("     zmian glosnosci %d, odpytan %d, najwiecej na minute %d\n", n, p, S.maksWMinucie(false)); ok(p >= 13 && S.maksWMinucie(false) <= 26, "  odpytywanie idzie dalej, zapas na dotkniecia zostaje"); gczekaj(20000); ok(S.glosnosc == v && G->poziom() == v, "  koncowa i tak dochodzi"); }
+  gnowy(); t = wirt(); v = 0; gczekaj(90000, [&] { G->ustaw(v = (v + 5) % 100); }, 1000); { int p = S.ile("GET /v1/me/player?", t); gczekaj(25000); printf("     osobne stukniecia co 1 s przez 90 s: glosnosc %zu, odpytan %d, najwiecej %d\n", gl(t).size(), p, S.maksWMinucie(false)); ok(p >= 9 && S.maksWMinucie(false) <= 27 && S.glosnosc == v, "stukanie co 1 s: odpytywanie nie staje, koncowa dochodzi"); }
+  // null, zablokowane, brak urzadzenia
+  gnowy(); S.glosnosc = -1; gczekaj(6500); ok(G->stan() == Glosnosc::Stan::NIEZNANA && G->poziom() == -1 && !G->ustaw(30) && !G->zmien(1), "null: nieznana, nie da sie zmienic"); S.glosnosc = 33; gczekaj(6000); ok(G->poziom() == 33, "  potem sama wraca");
+  S.moze = 0; gczekaj(6500); ok(G->stan() == Glosnosc::Stan::NIE_POZWALA && !G->ustaw(50) && gl().empty(), "supports_volume false: zadnego zapytania"); S.moze = 1; gczekaj(6000); ok(G->stan() == Glosnosc::Stan::DZIALA, "  wraca, gdy urzadzenie juz pozwala"); S.urzadzenie = false; gczekaj(6500); ok(G->stan() == Glosnosc::Stan::BRAK_URZADZENIA && !G->ustaw(50) && gl().empty(), "204: brak urzadzenia");
+  gnowy(); S.urzadzenie = false; G->ustaw(70); gczekaj(1500); ok(gl().size() == 1 && G->stan() == Glosnosc::Stan::BRAK_URZADZENIA && bl(Blad::BRAK), "404: ikona szara, bez ekranu bledu");
+  // 403
+  gnowy(); t = G->odmowy(); S.awaria(Aw::STATUS, 1, 403, "", "{\"error\":{\"status\":403,\"message\":\"Player command failed: Cannot control device volume\",\"reason\":\"VOLUME_CONTROL_DISALLOW\"}}", "/volume"); G->ustaw(90); gczekaj(1500); ok(gl().size() == 1 && G->odmowy() == t + 1 && s.glosnosc == 45 && G->stan() == Glosnosc::Stan::NIE_POZWALA && bl(Blad::BRAK), "403: prawdziwy poziom wraca, jedna odmowa"); gczekaj(20000); ok(!G->ustaw(50) && gl().size() == 1, "  dalej nie probuje"); S.urz = "d7"; gczekaj(6500); ok(G->ustaw(50), "  na innym urzadzeniu dziala");
+  gnowy(); S.awaria(Aw::STATUS, 1, 403, "", "{\"error\":{\"status\":403,\"message\":\"Premium required\",\"reason\":\"PREMIUM_REQUIRED\"}}", "/volume"); G->ustaw(90); gczekaj(1000); ok(bl(Blad::BRAK_PREMIUM), "403 Premium: ekran jak zawsze");
+  // 429
+  gnowy(); S.awaria(Aw::STATUS, 1, 429, "20", "", "/volume"); t = wirt(); v = 45; gczekaj(15000, [&] { G->ustaw(v = v < 95 ? v + 1 : 45); }); ok(S.ile("", t) <= 3 && gl(t).size() == 1 && bl(Blad::ZA_DUZO_ZAPYTAN) && G->poziom() == 45 && G->stan() == Glosnosc::Stan::PRZERWA, "429: cisza mimo przeciagania, poziom prawdziwy"); gczekaj(10000); ok(bl(Blad::BRAK) && gl(t).size() == 1 && S.glosnosc == 45, "  po przerwie nic zaleglego nie idzie"); ok(G->ustaw(50), "  i znowu dziala");
+  // 502, brak odpowiedzi
+  gnowy(); S.awaria(Aw::STATUS, 2, 502, "", "", "/volume"); G->ustaw(20); gczekaj(6500); ok(S.glosnosc == 20 && gl().size() == 3 && G->poziom() == 20, "502: powtorzone i doszlo"); gnowy(); S.awaria(Aw::STATUS, 99, 502, "", "", "/volume"); G->ustaw(20); gczekaj(20000); ok(G->poziom() == 45, "  stale 502: wraca prawdziwy poziom, prob " + std::to_string(gl().size()));
+  // zmiana urzadzenia
+  gnowy(); G->ustaw(90); G->tick(wirt()); { std::lock_guard<std::recursive_mutex> g(S.m); S.urz = "d9"; S.glosnosc = 25; } gczekaj(6500); { int x = G->poziom(); ok(x == 25 || x == 90, "zmiana urzadzenia z telefonu: poziom z serwera " + std::to_string(x)); ok(x == S.glosnosc, "  zgodny"); }
+  gnowy(); { std::lock_guard<std::recursive_mutex> g(S.m); S.urz = "d1"; S.glosnosc = 20; } cmd(CommandType::TRANSFER_DEVICE, 0, "d1"); w->tick(0); ok(G->poziom() == -1 && !G->zmien(1), "wybor urzadzenia: stary poziom od razu niewazny"); gczekaj(2500); ok(G->poziom() == 20 && gl().empty(), "  po chwili poziom nowego, nic nie wyslane");
+  gnowy(); w->ustawSiec(false); G->ustaw(30); gczekaj(61000); w->ustawSiec(true); gczekaj(3000); ok(gl().empty() && G->poziom() == 45, "bez sieci ponad minute: zmiana przepada, poziom prawdziwy");
+}
 static void pogoda() {
   nowy(); czekaj(3000); Pogoda p; ok(S.ile("/v1/forecast") == 0 && !w->pogoda(p), "pogoda: bez zegara zadnego zapytania"); w->zegarWidoczny(true); czekaj(8000); ok(w->pogoda(p) && p.kod == 73 && p.temp == -3 && p.chmury == 88 && p.wiatr == 12, "pogoda odczytana"); ok(S.ile("latitude=52.13&longitude=19.00&") == 1, "  polozenie zaokraglone do 0,01");
   int a0 = S.ile("GET /v1/me/player?"); czekaj(60000); int a = S.ile("GET /v1/me/player?") - a0; ok(w1(a, 9, 13) && w->naMinute() <= 15, "  odpytywanie Spotify bez zmian: " + std::to_string(a) + " na minute"); ok(S.maksPolaczen == 1, "  nadal jedno polaczenie");
@@ -134,6 +168,6 @@ int main(int, char **v) {
   std::string co = v[1], kat = v[2]; signal(SIGPIPE, SIG_IGN); gadaj = getenv("GADAJ"); rysowanieStart(); S.zegar = wirt; S.jpg300 = S.plik(kat + "/300.jpg"); S.jpg64 = S.plik(kat + "/64.jpg");
   int l = socket(AF_INET, SOCK_STREAM, 0); sockaddr_in a{}; a.sin_family = AF_INET; a.sin_addr.s_addr = htonl(INADDR_LOOPBACK); bind(l, (sockaddr *)&a, sizeof a); listen(l, 8); socklen_t n = sizeof a; getsockname(l, (sockaddr *)&a, &n); port = ntohs(a.sin_port);
   std::thread([l] { for (;;) { int f = accept(l, nullptr, nullptr); if (f >= 0) std::thread([f] { S.obsluz(f); }).detach(); } }).detach();
-  std::map<std::string, std::function<void()>> T = {{"podstawy", podstawy}, {"listy", listy}, {"rodzaje", rodzaje}, {"limit", limit}, {"seria", seria}, {"blokada", blokada}, {"cisza", cisza}, {"5xx", awarie5xx}, {"logowanie", logowanie}, {"odmowy", odmowy}, {"wifi", wifi}, {"pogoda", pogoda}, {"okladki", [&] { okladki(kat); }}};
+  std::map<std::string, std::function<void()>> T = {{"podstawy", podstawy}, {"listy", listy}, {"rodzaje", rodzaje}, {"limit", limit}, {"seria", seria}, {"blokada", blokada}, {"cisza", cisza}, {"5xx", awarie5xx}, {"logowanie", logowanie}, {"odmowy", odmowy}, {"glosnosc", glosnosc}, {"wifi", wifi}, {"pogoda", pogoda}, {"okladki", [&] { okladki(kat); }}};
   T[co](); if (S.maksWMinucie(false) > 30) ok(false, "limit 30 przekroczony"); printf("%s: %d sprawdzen, zle %d\n", co.c_str(), razem, zle); fflush(stdout); _exit(zle != 0);
 }

@@ -76,6 +76,26 @@ cmd("e 7 60000"); p1 = pam(); widok(2); d = cmd("s"); ok(d["widok"] == "200", f"
 for i in range(20): cmd("d 390 28", 0); cmd("d 448 100", 0); cmd(f"d {300 if i % 2 else 60} {90 if i % 3 else 170}", 0)
 widok(0); cmd("d 448 100", 0) if cmd("s", 0)["ekran"] == "11" else None; cmd("d 60 90"); czekaj(3)
 d = cmd("s"); ok(d["ekran"] == "1", f"20 szybkich zmian ekranu, wolne/blok {pam()}")
+# glosnosc: suwak, limity, odmowy
+def glos(ile=8):
+    k = time.time() + ile
+    while time.time() < k and int(cmd("s", 0)["glos"]) != int(srv("jaka")): czekaj(.3)
+    d = cmd("s", 0); return int(d["glos"]), int(srv("jaka"))
+V = "ile /volume"; srv("glosnosc 45 1 d0"); srv("gra 1"); do(lambda d: d["glos"] == "45" and d["gra"] == "1", 40)
+for nr in range(2):
+    ik, sy = ("d 230 240", 172) if nr else ("d 250 180", 252); cmd("d 1 290"); a = int(srv(V)); p0 = pam(); cmd(ik, .3); d = cmd("s", 0); ok(d["suwak"] == "1" and int(srv(V)) == a, f"[widok {nr}] ikona otwiera suwak, wolne/blok {p0} -> {pam()}"); czekaj(5); ok(cmd("s", 0)["suwak"] == "0", "  sam sie zamyka")
+    cmd(ik, .2); cmd(f"d 444 {sy}", 0); cmd(f"d 444 {sy}", 0); d = cmd("s", 0); czekaj(1.5); g = glos(); ok(g[0] == g[1] and int(d["suwak"]) == 1, f"  dwa razy plus: {g}"); a = int(srv(V)); cmd(f"r 100 330 {sy}", 0); g = glos(); czekaj(1); ok(g[0] == g[1] == (330 - 88) * 100 // 252 and int(srv(V)) - a <= 3, f"  przeciagniecie: {g}, polecen {int(srv(V)) - a}")
+    b = int(srv("ile /pause")); a = int(srv(V)); cmd("d 246 28", .3); d = cmd("s", 0); ok(d["suwak"] == "0" and d["ekran"] == "1" and int(srv("ile /pause")) == b and int(srv(V)) == a, "  dotkniecie obok tylko zamyka"); czekaj(8)
+    if nr == 0: widok(1); czekaj(1)
+widok(0); cmd("d 250 180", .2); T = time.time(); a = int(srv(V)); m = []
+while time.time() - T < 60: cmd("r 100 330 252", 0); cmd("r 330 100 252", 0); m.append(pam())
+n = int(srv("ile POST")); cmd("v -1", .1); cmd("d 1 290", .1); cmd("d 334 252", 2.5); ok(int(srv("ile POST")) == n + 1, "60 s przeciagania: nastepny dziala od razu"); g = glos(30); ok(g[0] == g[1], f"  koncowa doszla {g}, polecen {int(srv(V)) - a}, najwiecej na minute {srv('maks')}"); ok(int(srv("maks")) <= 30, "  limit zachowany"); ok(min(x[0] for x in m) > 25000, f"  wolna pamiec {min(x[0] for x in m)}-{max(x[0] for x in m)}, najmniejszy blok {min(x[1] for x in m)}")
+czekaj(30); a = int(srv(V))
+for i in range(20): cmd("v 1" if i % 4 else "v -2", .05)
+g = glos(15); ok(g[0] == g[1], f"kroki jak z enkodera: {g}, polecen {int(srv(V)) - a}")
+czekaj(20); srv("glosnosc -1 1 d0"); w, d = do(lambda d: d["gstan"] == "3", 40); ok(w and d["glos"] == "-1", "null: nieznana"); srv("glosnosc 60 0 d0"); w, d = do(lambda d: d["gstan"] == "2", 40); a = int(srv(V)); cmd("d 250 180", .5); cmd("v 1", 1); d = cmd("s", 0); ok(w and d["glos"] == "60" and d["suwak"] == "0" and int(srv(V)) == a, "supports_volume false: ikona nie otwiera i nic nie wysyla")
+srv("glosnosc 60 1 d0"); do(lambda d: d["gstan"] == "0", 40); srv("status 1 403 - /volume"); cmd("v 2", 3); d = cmd("s", 0); ok(d["glos"] == "60" and d["gstan"] == "2" and d["blad"] == "0", "403: wraca prawdziwy poziom"); srv("glosnosc 30 1 d5"); w, d = do(lambda d: d["glos"] == "30" and d["gstan"] == "0", 40); ok(w, "  inne urzadzenie dziala")
+srv("status 1 429 8 /volume"); cmd("v 2", 3); a = int(srv("ile")); cmd("v 2", 1); d = cmd("s", 0); ok(d["blad"] == "1" and d["glos"] == "30" and int(srv("ile")) == a, "429: cisza"); w, d = do(lambda d: d["blad"] == "0", 40); ok(w and d["gstan"] == "0" and srv("jaka") == "30", "  wraca i nic zaleglego nie idzie"); srv("glosnosc 45 1 d0")
 # ustawienia: wygaszacz i przesuwanie
 def ustaw(wyg, ruch):
     cmd("d 1 310", .1); cmd("d 390 28", .1); cmd("d 376 24", .1); d = cmd("s", 0); jest = d["ekran"] == "12"

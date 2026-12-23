@@ -21,7 +21,7 @@ class Serwer {
 public:
   std::function<uint32_t()> zegar; std::recursive_mutex m; std::vector<Zapis> z; std::vector<Awaria> awarie; std::string jpg300, jpg64;
   int album = 0, utwor = 0; bool gra = true, urzadzenie = true, polubiony = false; std::string powt = "off", tryb = "track", disallow; uint32_t postep = 60000; bool zlyGrant = false, rotuj = true;
-  int nrTokena = 0; std::string wazny; std::atomic<int> polaczen{0}, maksPolaczen{0}, podwojnePowtorki{0}; int utworow = 12;
+  int nrTokena = 0; std::string wazny; std::atomic<int> polaczen{0}, maksPolaczen{0}, podwojnePowtorki{0}; int utworow = 12; int glosnosc = 45, moze = 1; std::string urz = "d0";      // glosnosc -1: null; moze 0: supports_volume false
   void awaria(Aw t, int ile, int status = 0, std::string retry = "", std::string cialo = "", std::string filtr = "") { std::lock_guard<std::recursive_mutex> g(m); awarie.push_back({t, ile, status, retry, cialo, filtr}); }
   int ile(const std::string &co = "", uint32_t od = 0) { std::lock_guard<std::recursive_mutex> g(m); int n = 0; for (auto &x : z) if (x.ms >= od && (x.metoda + " " + x.sciezka).find(co) != std::string::npos) n++; return n; }
   int maksWMinucie(bool okladki) { std::lock_guard<std::recursive_mutex> g(m); int M = 0; std::vector<uint32_t> t; for (auto &x : z) if (x.host.find("open-meteo") == std::string::npos && (x.host.find("scdn") != std::string::npos) == okladki) { t.push_back(x.ms); int n = 0; for (auto k : t) if (x.ms - k < 60000) n++; if (n > M) M = n; } return M; }
@@ -36,7 +36,7 @@ public:
     else if (tryb == "local") item = "{\"id\":null,\"is_local\":true,\"name\":\"Plik z dysku\",\"duration_ms\":100000,\"artists\":[{\"name\":\"Ktos\"}],\"album\":{\"id\":null,\"name\":\"\",\"images\":[],\"artists\":[]}}";
     else item = "null";
     std::string typ = tryb == "ad" ? "ad" : tryb == "episode" ? "episode" : tryb == "null" ? "unknown" : "track";
-    return "{\"device\":{\"id\":\"d0\",\"is_active\":true,\"name\":\"PC\"},\"repeat_state\":\"" + powt + "\",\"context\":null,\"progress_ms\":" + (tryb == "null" ? "null" : std::to_string(postep)) + ",\"item\":" + item + ",\"currently_playing_type\":\"" + typ + "\",\"actions\":{\"disallows\":{" + disallow + "}},\"is_playing\":" + (gra ? "true" : "false") + "}";
+    return "{\"device\":{\"id\":\"" + urz + "\",\"is_active\":true,\"name\":\"PC\",\"type\":\"Computer\",\"volume_percent\":" + (glosnosc < 0 ? "null" : std::to_string(glosnosc)) + ",\"supports_volume\":" + (moze ? "true" : "false") + "},\"repeat_state\":\"" + powt + "\",\"context\":null,\"progress_ms\":" + (tryb == "null" ? "null" : std::to_string(postep)) + ",\"item\":" + item + ",\"currently_playing_type\":\"" + typ + "\",\"actions\":{\"disallows\":{" + disallow + "}},\"is_playing\":" + (gra ? "true" : "false") + "}";
   }
   struct Odp { int s; std::string c, typ = "application/json", nag; };
   static std::string param(const std::string &t, const std::string &k) { size_t p = t.find(k + "="); if (p == std::string::npos) return ""; p += k.size() + 1; return t.substr(p, t.find('&', p) - p); }
@@ -65,6 +65,7 @@ public:
     if (zaczyna("POST /v1/me/player/next")) { utwor++; postep = 0; return {204, ""}; }
     if (zaczyna("POST /v1/me/player/previous")) { if (utwor) utwor--; postep = 0; return {204, ""}; }
     if (zaczyna("PUT /v1/me/player/seek")) { postep = 0; return {204, ""}; }
+    if (zaczyna("PUT /v1/me/player/volume")) { if (!moze) return {403, "{\"error\":{\"status\":403,\"message\":\"Player command failed: Cannot control device volume\",\"reason\":\"VOLUME_CONTROL_DISALLOW\"}}"}; glosnosc = atoi(param(r.sciezka, "volume_percent").c_str()); return {204, ""}; }
     if (zaczyna("PUT /v1/me/player/repeat")) { powt = param(r.sciezka, "state"); return {204, ""}; }
     return {404, "{\"error\":{\"status\":404,\"message\":\"Service not found\"}}"};
   }

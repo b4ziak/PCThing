@@ -35,5 +35,8 @@ extern const Ikona IK_ZASILANIE;
 extern const Ikona IK_KOMPUTER;
 extern const Ikona IK_TELEFON;
 extern const Ikona IK_GLOSNIK;
+extern const Ikona IK_GLOS_0;
+extern const Ikona IK_GLOS_1;
+extern const Ikona IK_GLOS_2;
 extern const Ikona IK_WIFI;
 extern const Ikona IK_UWAGA;

@@ -7,6 +7,8 @@
 #include "Rysowanie.h"
 static const uint32_t CO_GRA = 5000, CO_PAUZA = 20000, CO_NIC = 30000, KONTROLA_1 = 500, KONTROLA_2 = 1500, STARE_POLECENIE = 5000, OSTATNIE_CO = 60000, ODSTEP_POLECEN = 400;
 static const uint32_t POGODA_CO = 20 * 60000, POGODA_PONOW = 5 * 60000, POGODA_WAZNA = 2 * 3600000;
+static const uint32_t GLOSNOSC_STARE_MS = 3000, GLOSNOSC_CZEKA_MS = 60000, GLOSNOSC_ZAKAZ_MS = 60000;
+static const int GLOSNOSC_POSREDNIE = 18, GLOSNOSC_SWOBODNIE = 22, GLOSNOSC_KONCOWE = 26;      // zapytan w ostatniej minucie: ponizej ilu wolno wyslac glosnosc
 static const uint32_t PRZERWY[3] = {1000, 2000, 5000}, PRZERWA_DLUGA = 30000;
 typedef std::lock_guard<std::mutex> Zamek;
 static bool minelo(uint32_t t, uint32_t kiedy) { return (int32_t)(t - kiedy) >= 0; }
@@ -32,7 +34,12 @@ void SpotifyWorker::send(const SpotifyCommand &k0) {
     case CommandType::SET_REPEAT: g = G_PETLA; teraz(); wsp.powtarzanie = (Powtarzanie)k.wartosc; break;
     case CommandType::SET_LIKED: g = G_SERCE; teraz(); wsp.polubiony = k.wartosc; KOPIUJ(k.id, wsp.utworId); break;
     case CommandType::PLAY_ALBUM: case CommandType::PLAY_ALBUM_TRACK: g = G_ALBUM; break;
-    case CommandType::TRANSFER_DEVICE: g = G_PRZENIES; break;
+    case CommandType::TRANSFER_DEVICE: g = G_PRZENIES; teraz(); miejsca[G_GLOSNOSC].jest = glosCzeka = false; wsp.glosnosc = glosPrawdziwa = glosWyslana = -1; break;      // poziom starego urzadzenia nie pasuje do nowego
+    case CommandType::SET_VOLUME:
+      g = G_GLOSNOSC; if (!wsp.wolnoGlosnosc || !wsp.urzadzenie || wsp.glosnosc < 0) return;
+      teraz(); wsp.glosnosc = ui.glosnosc = k.wartosc; wer++; glosOd = t; glosCzeka = true;
+      if (k.wartosc == (wTrakcie == g ? glosWTrakcie : glosWyslana)) { miejsca[g].jest = false; return; }      // to samo juz poszlo
+      break;
     case CommandType::FETCH_DEVICES: g = G_URZADZENIA; urzGotowe = false; break;
     case CommandType::FETCH_ALBUM_TRACKS: g = G_UTWORY; if (utwGotowe && utwIle && !strcmp(utwAlbum, k.id)) return; utwGotowe = false; break;
     case CommandType::FETCH_RECENT: g = G_OSTATNIE; break;
@@ -63,7 +70,7 @@ void SpotifyWorker::ustawBlad(Blad b, const char *k) {
   { Zamek z(m); KOPIUJ(kod, k); } bl = b;
 }
 void SpotifyWorker::sukces() { bledy = 0; wstrzNa = 0; if (bladDrobny(bl)) ustawBlad(Blad::BRAK); }
-void SpotifyWorker::wyczyscPolecenia() { Zamek z(m); for (int g = 0; g <= G_PRZENIES; g++) miejsca[g].jest = false; }
+void SpotifyWorker::wyczyscPolecenia() { Zamek z(m); for (int g = 0; g <= G_PRZENIES; g++) miejsca[g].jest = false; glosnoscWroc(); }
 // Zwraca true, gdy polecenie wolno powtorzyc. Po trzech powtorkach przerwa 30 s i po jednej probie.
 bool SpotifyWorker::porazka(int s) {
   if (s == S_STOP || s == 429) return false;
@@ -74,7 +81,38 @@ bool SpotifyWorker::porazka(int s) {
   return true;
 }
 void SpotifyWorker::opublikuj(const PlayerState &n) {
-  Zamek z(m); bool lubi = !strcmp(n.utworId, wsp.utworId) && wsp.polubiony; wsp = n; wsp.polubiony = lubi; wspCzas = sr.ms(); wer++;
+  Zamek z(m); bool lubi = !strcmp(n.utworId, wsp.utworId) && wsp.polubiony, toSamo = n.urzadzenie == wsp.urzadzenie; int g = wsp.glosnosc; uint8_t odm = wsp.odmowyGlosnosci; uint32_t t = sr.ms();
+  wsp = n; wsp.polubiony = lubi; wsp.odmowyGlosnosci = odm; wspCzas = t; wer++;
+  glosPrawdziwa = n.glosnosc; glosWyslana = -1;
+  if (!toSamo || !n.wolnoGlosnosc || n.glosnosc < 0) { if (miejsca[G_GLOSNOSC].jest && toSamo && !n.wolnoGlosnosc) wsp.odmowyGlosnosci++; miejsca[G_GLOSNOSC].jest = glosCzeka = false; }
+  if (glosCzeka && !miejsca[G_GLOSNOSC].jest && t - glosOd >= GLOSNOSC_STARE_MS) glosCzeka = false;
+  if (glosCzeka) wsp.glosnosc = g;                                          // ten odczyt moze byc starszy niz zmiana
+  if (glosZakaz && (glosZakaz != n.urzadzenie || t - glosZakazOd > GLOSNOSC_ZAKAZ_MS)) glosZakaz = 0;
+  if (glosZakaz) wsp.wolnoGlosnosc = false;
+}
+// ---------- glosnosc ----------
+// Idzie ostatnia: najpierw inne polecenia i odpytywanie. Wartosci posrednie tylko, gdy w limicie jest duzo miejsca.
+bool SpotifyWorker::glosnoscMoze(uint32_t t) {
+  const Miejsce &x = miejsca[G_GLOSNOSC]; if (!x.jest || minelo(t, nastepny) || t - ostKom[G_GLOSNOSC] < ODSTEP_POLECEN) return false;
+  for (auto &y : miejsca) if (y.jest && &y != &x) return false;
+  int n = http.naMinute(); return n < (x.k.posrednia ? GLOSNOSC_POSREDNIE : GLOSNOSC_SWOBODNIE) || (!x.k.posrednia && n < GLOSNOSC_KONCOWE && odpytano);
+}
+void SpotifyWorker::glosnoscWroc() {      // zmiana przepadla: pokaz znowu prawdziwy poziom. Wolac z zablokowanym m
+  if (!glosCzeka && !miejsca[G_GLOSNOSC].jest) return;
+  miejsca[G_GLOSNOSC].jest = glosCzeka = false; wsp.postepMs = postepTeraz(); wspCzas = sr.ms(); wsp.glosnosc = glosPrawdziwa; wer++;
+}
+void SpotifyWorker::poGlosnosci(Miejsce &x, int s) {
+  uint32_t t = sr.ms();
+  if (s >= 200 && s < 300) { sukces(); Zamek z(m); glosPrawdziwa = glosWyslana = x.k.wartosc; glosOd = t; return; }
+  if (s == 401) { odrzucony = true; ustawBlad(Blad::TOKEN, auth.kod[0] ? auth.kod : "401"); }
+  else if (s == 403 && strcasestr(api.powod, "premium")) ustawBlad(Blad::BRAK_PREMIUM, "403 PREMIUM_REQUIRED");
+  else if (s == S_SIEC || s == S_JSON || s == S_LIMIT || s >= 500) {
+    bool jeszcze = porazka(s); Zamek z(m);
+    if (jeszcze && x.proby < 3) { if (!miejsca[G_GLOSNOSC].jest) { if (s != S_LIMIT) x.proby++; miejsca[G_GLOSNOSC] = x; } } else glosnoscWroc();
+    return;
+  }
+  Zamek z(m); glosnoscWroc(); if (s == 403) { glosZakaz = wsp.urzadzenie; glosZakazOd = t; wsp.wolnoGlosnosc = false; wsp.odmowyGlosnosci++; wer++; }
+  if (s != 429 && s != S_STOP) nastepny = t;                                // sprawdz, jak jest naprawde
 }
 bool SpotifyWorker::zgodne(const PlayerState &n) const {
   switch (oczG) {
@@ -104,6 +142,7 @@ uint32_t SpotifyWorker::krokWlasciwy() {
 
   // polecenia, ktore za dlugo czekaly, przepadaja: spoznione "nastepny" tylko by przeszkadzalo
   { bool stare = false, dotkniecie = false; { Zamek z(m); for (int g = 0; g <= G_PRZENIES; g++) if (miejsca[g].jest) { if (!miejsca[g].proby && t - miejsca[g].od > STARE_POLECENIE) { miejsca[g].jest = false; stare = true; } else if (!miejsca[g].proby) dotkniecie = true; } }
+    { Zamek z(m); auto &x = miejsca[G_GLOSNOSC]; if (x.jest && t - x.od > GLOSNOSC_CZEKA_MS) glosnoscWroc(); }
     if (stare) { sr.log("SPOTIFY;stare polecenie pominiete"); if (http.naMinute() >= LIMIT_NA_MINUTE) ustawBlad(Blad::ZA_DUZO_ZAPYTAN, "limit 30/min"); }
     if (wstrzNa && t - wstrzOd < wstrzNa && !(bledy > 3 && dotkniecie && t - wstrzOd > 2000)) return 30; }
   if (!auth.gotowy()) {
@@ -112,7 +151,7 @@ uint32_t SpotifyWorker::krokWlasciwy() {
     return 50;
   }
   if (http.naMinute() < LIMIT_NA_MINUTE) {
-    int g = -1; Miejsce x; { Zamek z(m); for (int i = 0; i < ILE_GRUP; i++) if (miejsca[i].jest && !(i <= G_PRZENIES && t - ostKom[i] < ODSTEP_POLECEN) && (g < 0 || miejsca[i].nr < miejsca[g].nr)) g = i; if (g >= 0) { x = miejsca[g]; miejsca[g].jest = false; wTrakcie = g; KOPIUJ(staryUtwor, wsp.utworId); } }
+    int g = -1; Miejsce x; { Zamek z(m); for (int i = 0; i < ILE_GRUP; i++) if (i == G_GLOSNOSC ? glosnoscMoze(t) : miejsca[i].jest && !(i <= G_PRZENIES && t - ostKom[i] < ODSTEP_POLECEN) && (g < 0 || miejsca[i].nr < miejsca[g].nr)) g = i; if (g >= 0) { x = miejsca[g]; miejsca[g].jest = false; wTrakcie = g; if (g == G_GLOSNOSC) { glosWTrakcie = x.k.wartosc; odpytano = false; } KOPIUJ(staryUtwor, wsp.utworId); } }
     if (g >= 0) { ostKom[g] = t; wykonaj((Grupa)g, x); Zamek z(m); wTrakcie = -1; return 0; }
   }
 #if TEST_PROBA
@@ -150,11 +189,13 @@ bool SpotifyWorker::sprawdzPogode(uint32_t t) {
   return true;
 }
 void SpotifyWorker::odpytaj() {
-  uint32_t licz; { Zamek z(m); licz = licznikKomend; } PlayerState n; int s = api.stan(n), kt = kontrole; if (kontrole) kontrole--; uint32_t t = sr.ms();
+  odpytano = true; uint32_t licz; { Zamek z(m); licz = licznikKomend; } PlayerState n; int s = api.stan(n), kt = kontrole; if (kontrole) kontrole--; uint32_t t = sr.ms();
   if (s == 200 || s == 204) {
     sukces();
+    uint32_t du = s == 204 ? 0 : n.urzadzenie; int gl = s == 204 ? -1 : n.glosnosc; bool wg = s == 200 && n.wolnoGlosnosc;
     if (s == 204) { Zamek z(m); n = wsp; n.postepMs = postepTeraz(); n.gra = false; }
     else if (!n.jestUtwor) { Zamek z(m); bool g = n.gra; n = wsp; n.gra = g && wsp.jestUtwor; n.postepMs = postepTeraz(); }        // chwila miedzy utworami
+    n.urzadzenie = du; n.glosnosc = gl; n.wolnoGlosnosc = wg;
     bool dobry = zgodne(n), nowsze; { Zamek z(m); nowsze = licz != licznikKomend; }
     if (nowsze) { nastepny = t + KONTROLA_1; return; }                     // w miedzyczasie bylo dotkniecie: ta odpowiedz jest juz nieaktualna
     if (kt == 2 && !dobry) { nastepny = t + KONTROLA_2; return; }          // Spotify jeszcze nie nadazyl; jeszcze jedno sprawdzenie
@@ -186,10 +227,12 @@ int SpotifyWorker::wyslijPolecenie(Grupa g, const SpotifyCommand &k) {
         return api.polecenie("graj na urzadzeniu", "PUT", P + "/play?device_id=" + k.id, c);
       }
       return api.polecenie("zmien urzadzenie", "PUT", P, "{\"device_ids\":[" + tekstJson(k.id) + "]}");
+    case CommandType::SET_VOLUME: return api.polecenie("glosnosc", "PUT", P + "/volume?volume_percent=" + std::to_string(k.wartosc));
     default: return 0;
   }
 }
 void SpotifyWorker::wykonaj(Grupa g, Miejsce x) {
+  if (g == G_GLOSNOSC) { poGlosnosci(x, wyslijPolecenie(g, x.k)); return; }
   if (g <= G_PRZENIES) { poPoleceniu(g, x, wyslijPolecenie(g, x.k)); return; }
   int s = 200, ile = 0;
   if (g == G_URZADZENIA) { DeviceInfo d[5]; s = api.urzadzenia(d, 5, ile); if (s == 200) { Zamek z(m); memcpy(urz, d, sizeof d); urzIle = ile; urzGotowe = true; } }

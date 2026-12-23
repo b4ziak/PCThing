@@ -26,7 +26,10 @@ public:
   uint32_t wersjaPogody() const override { return nrPogody; }
   void testPodcast();
   void testGrajZa(uint32_t ms) { grajOd = teraz + ms; }
-  void testBezUtworu() { s = PlayerState{}; }
+  void testBezUtworu() { PlayerState n{}; n.urzadzenie = s.urzadzenie; n.glosnosc = s.glosnosc; n.wolnoGlosnosc = s.wolnoGlosnosc; s = n; }
+  void testGlosnosc(int urz, int procent, bool wolno) { s.urzadzenie = urz; s.glosnosc = procent; s.wolnoGlosnosc = wolno; }
+  void testOdmowa() { s.wolnoGlosnosc = false; s.odmowyGlosnosci++; }
+  int ileGlosnosci = 0, ostatniaGlosnosc = -1;
   void testGraj(bool g) { s.gra = g; ostatni = teraz; }
 private:
   void ustaw(int album, int utwor);

@@ -33,7 +33,7 @@ int SpotifyClient::api(Zapytanie &z, JsonStrumien::Odbiorca f) {
   }
 }
 int SpotifyClient::stan(PlayerState &s) {
-  memset(&s, 0, sizeof s); bool itemPusty = false, lokalny = false; char typ[16] = "", powt[12] = "", show[64] = ""; bool zakaz[7] = {}; Obrazki o;
+  memset(&s, 0, sizeof s); bool itemPusty = false, lokalny = false; char typ[16] = "", powt[12] = "", show[64] = ""; s.glosnosc = -1; s.wolnoGlosnosc = true; bool zakaz[7] = {}; Obrazki o;
   static const char *const Z[7] = {"skipping_prev", "skipping_next", "seeking", "toggling_repeat_context", "toggling_repeat_track", "pausing", "resuming"};
   Zapytanie z; z.nazwa = "stan"; z.metoda = "GET"; z.sciezka = "/v1/me/player?market=PL&additional_types=episode";
   int st = api(z, [&](const char *p, J t, const char *w) {
@@ -44,6 +44,12 @@ int SpotifyClient::stan(PlayerState &s) {
       return;
     }
     if (pod(p, "actions.disallows.", x)) { for (int i = 0; i < 7; i++) if (r(x, Z[i])) zakaz[i] = t == J::PRAWDA; return; }
+    if (pod(p, "device.", x)) {
+      if (r(x, "id") || (r(x, "name") && !s.urzadzenie)) { uint32_t h = 2166136261u; if (t == J::TEKST) { for (const char *c = w; *c; c++) h = (h ^ (uint8_t)*c) * 16777619u; s.urzadzenie = h ? h : 1; } }
+      else if (r(x, "volume_percent") && t == J::LICZBA) { int v = atoi(w); s.glosnosc = v < 0 ? 0 : v > 100 ? 100 : v; }
+      else if (r(x, "supports_volume") && t == J::FALSZ) s.wolnoGlosnosc = false;
+      return;
+    }
     if (r(p, "is_playing")) s.gra = t == J::PRAWDA;
     else if (r(p, "progress_ms") && t == J::LICZBA) s.postepMs = strtoul(w, nullptr, 10);
     else if (r(p, "item") && t == J::PUSTE) itemPusty = true;

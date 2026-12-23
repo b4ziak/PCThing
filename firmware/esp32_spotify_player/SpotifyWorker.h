@@ -51,7 +51,7 @@ public:
   static const int MAKS_UTWOROW = 100;
 private:
   // Na kazdy rodzaj polecenia jest jedno miejsce, wiec szybkie stukanie nie tworzy kolejki.
-  enum Grupa : uint8_t { G_GRA, G_SKOK, G_PETLA, G_SERCE, G_ALBUM, G_PRZENIES, G_URZADZENIA, G_UTWORY, G_OSTATNIE, ILE_GRUP };
+  enum Grupa : uint8_t { G_GRA, G_SKOK, G_PETLA, G_SERCE, G_ALBUM, G_PRZENIES, G_GLOSNOSC, G_URZADZENIA, G_UTWORY, G_OSTATNIE, ILE_GRUP };
   struct Miejsce { bool jest; uint8_t proby; uint32_t nr, od; SpotifyCommand k; };
   struct Okladka { char url[84] = ""; Obraz dane; uint32_t kolor = 0, uzyta = 0; bool chce = false; uint8_t proby = 0; };
 
@@ -60,6 +60,7 @@ private:
   void wykonaj(Grupa g, Miejsce m); int wyslijPolecenie(Grupa g, const SpotifyCommand &k); void poPoleceniu(Grupa g, Miejsce &m, int s);
   void odpytaj(); bool zgodne(const PlayerState &n) const; void pobierzOkladke(Okladka &o);
   void ustawBlad(Blad b, const char *kod = ""); void sukces(); bool porazka(int s); void wyczyscPolecenia(); void opublikuj(const PlayerState &n);
+  bool glosnoscMoze(uint32_t t); void glosnoscWroc(); void poGlosnosci(Miejsce &m, int s);
   uint32_t postepTeraz() const { uint32_t p = wsp.postepMs + (wsp.gra ? sr.ms() - wspCzas : 0); return wsp.dlugoscMs && p > wsp.dlugoscMs ? wsp.dlugoscMs : p; }
 
   Srodowisko &sr; HttpKlient http; AuthManager auth; SpotifyClient api;
@@ -69,6 +70,7 @@ private:
   PlayerState wsp{}; uint32_t wspCzas = 0, wer = 0, licznikKomend = 0; Miejsce miejsca[ILE_GRUP] = {}; int wTrakcie = -1;
   char kod[28] = ""; char utwAlbum[24] = ""; bool utwGotowe = false; int utwIle = 0; TrackSummary utw[MAKS_UTWOROW]; DeviceInfo urz[5]; int urzIle = 0; AlbumSummary ost[ILE_ALBUMOW]; int ostIle = 0;
   Pogoda pog{}; bool pogJest = false;
+  int glosPrawdziwa = -1, glosWyslana = -1, glosWTrakcie = -1; uint32_t glosOd = 0, glosZakaz = 0, glosZakazOd = 0; bool glosCzeka = false;      // glosCzeka: krotko po zmianie, starsze odczyty sa pomijane
   mutable std::mutex mo; Okladka duza, male[ILE_ALBUMOW]; uint32_t licznikUzyc = 0;
 
   // tylko watek ekranu
@@ -77,5 +79,6 @@ private:
   bool odrzucony = false, ostPobrane = false, jestZap = false; int bledy = 0; uint32_t wstrzOd = 0, wstrzNa = 0, nastepny = 0, ostOd = 0, oklOd = 0; char sprawdzony[24] = "";
   uint32_t ostKom[ILE_GRUP] = {};               // odstep miedzy poleceniami jednego rodzaju: szybkie stukanie wysyla tylko ostatni wybor
   uint32_t pogOd = 0, pogProba = 0, pogCo = 0;      // kiedy udalo sie pobrac pogode, kiedy ostatnia proba i za ile nastepna
+  bool odpytano = true;                          // czy od ostatniej zmiany glosnosci bylo odpytanie
   int kontrole = 0; Grupa oczG = ILE_GRUP; SpotifyCommand oczK{}, zap{}; char staryUtwor[24] = "";
 };

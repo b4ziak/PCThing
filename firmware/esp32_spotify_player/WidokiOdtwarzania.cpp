@@ -21,13 +21,16 @@ struct Uklad {
   Napis tytul, wykonawca;
   bool okladka;
   const Cichy *ciche; int ileCichych, cichySzer;
+  PoleGlosnosci glosnosc;
 };
 static const Cichy CICHE_OKL[] = {{264, 108, 16, 190, 292, 40, 16, 448}, {16, 12, 232, 124, 50, 268, 16, 448}};
 static const Cichy CICHE_PRZ[] = {{0, 0, 160, 236, 196, 298, 160, 300}, {0, 0, 16, 72, 32, 134, 16, 300}, {0, 0, 124, 150, 266, 88, 124, 300}, {0, 0, 40, 264, 98, 204, 40, 300}};
 static const Uklad U_OKLADKA = {{{52, 252, 24}, {146, 252, 26}, {240, 252, 32}, {334, 252, 26}, {428, 252, 24}}, false,
-  {{232, 74, 236, 40}, 29, Czcionka::TYTUL}, {{232, 114, 236, 28}, 19, Czcionka::TEKST}, true, CICHE_OKL, 2, 232};
+  {{232, 74, 236, 40}, 29, Czcionka::TYTUL}, {{232, 114, 236, 28}, 19, Czcionka::TEKST}, true, CICHE_OKL, 2, 232,
+  {{224, 156, 130, 48}, 246, 180, {0, 218, 480, 68}, 252, true}};
 static const Uklad U_PRZYCISKI = {{{150, 238, 38}, {100, 134, 46}, {240, 134, 58}, {380, 134, 46}, {330, 238, 38}}, true,
-  {{16, 4, 204, 27}, 20, Czcionka::TEKST}, {{16, 31, 204, 23}, 15, Czcionka::MALA}, false, CICHE_PRZ, 4, 300};
+  {{16, 4, 204, 27}, 20, Czcionka::TEKST}, {{16, 31, 204, 23}, 15, Czcionka::MALA}, false, CICHE_PRZ, 4, 300,
+  {{192, 212, 96, 60}, 214, 240, {0, 60, 480, 222}, 172, false}};
 
 static Obszar polePrzycisku(const Przycisk &p) { int r = p.r + 2; return {p.x - r, p.y - r, 2 * r + 1, 2 * r + 1}; }
 static Napis cichyTytul(const Uklad &u, int nr) { auto &c = u.ciche[nr]; return {{c.x, c.tytul - 29, u.cichySzer, 40}, 29, Czcionka::TYTUL}; }
@@ -45,7 +48,7 @@ template <const Uklad &U> static void rysuj(KontekstWidoku &k, Plotno &p) {
   p.tekstPrzesuwany(b.czcionka, s.jestUtwor ? s.wykonawca : "Wybierz album", b.pole.x, b.pole.y + b.linia, b.pole.w, k.przW, SZARY);
 
   bool wolno[5] = {s.wolnoPolubic, s.wolnoPrev, s.jestUtwor, s.wolnoNext, s.wolnoPowtarzac};
-  if (!k.schowane) for (int i = 0; i < 5; i++) {
+  if (!k.schowane && !k.suwak) for (int i = 0; i < 5; i++) {
     const Przycisk &g = U.p[i]; uint32_t kol = wolno[i] ? BIALY : CIEMNY;
     p.kolo(g.x, g.y, g.r, i == P_PLAY ? kol : mieszajKolory(p.kolorTla(g.y), BIALY, wolno[i] ? 0.13f : 0.05f));
     if (i == P_PLAY) p.ikona(s.gra ? (d ? IK_PAUZA_D : IK_PAUZA_M) : (d ? IK_PLAY_D : IK_PLAY_M), g.x, g.y, CZARNY);
@@ -77,7 +80,7 @@ template <const Uklad &U> static void rysujCichy(KontekstWidoku &k, Plotno &p) {
 }
 template <const Uklad &U> static void odswiez(KontekstWidoku &k, const PlayerState &b) {
   const PlayerState &s = k.sp.stan();
-  if (!k.cichy && !k.schowane) {
+  if (!k.cichy && !k.schowane && !k.suwak) {
     if (s.gra != b.gra) k.maluj(polePrzycisku(U.p[P_PLAY]));
     if (s.polubiony != b.polubiony || s.wolnoPolubic != b.wolnoPolubic) k.maluj(polePrzycisku(U.p[P_SERCE]));
     if (s.powtarzanie != b.powtarzanie || s.wolnoPowtarzac != b.wolnoPowtarzac) k.maluj(polePrzycisku(U.p[P_PETLA]));
@@ -121,8 +124,8 @@ static void miniPrzyciski(Plotno &p, int x, int y) {
 // ---------- TABELA EKRANOW ----------
 #define PRZYCISKOWY(U) rysuj<U>, odswiez<U>, dotyk<U>
 static const Widok WIDOKI[] = {
-  {0, "Okładka", miniOkladka, PRZYCISKOWY(U_OKLADKA), okladka<U_OKLADKA>, U_OKLADKA.ileCichych, rysujCichy<U_OKLADKA>, godzina<U_OKLADKA>, nullptr, nullptr},
-  {1, "Przyciski", miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, nullptr, nullptr},
+  {0, "Okładka", miniOkladka, PRZYCISKOWY(U_OKLADKA), okladka<U_OKLADKA>, U_OKLADKA.ileCichych, rysujCichy<U_OKLADKA>, godzina<U_OKLADKA>, &U_OKLADKA.glosnosc, nullptr, nullptr},
+  {1, "Przyciski", miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, &U_PRZYCISKI.glosnosc, nullptr, nullptr},
 };
 static const int ILE = sizeof WIDOKI / sizeof *WIDOKI;
 
@@ -130,7 +133,7 @@ static const int ILE = sizeof WIDOKI / sizeof *WIDOKI;
 int testWidoki = 0, testPamiec = 0; static void *pamiecTestu = nullptr;
 static void testStart() { pamiecTestu = malloc(2048); testPamiec += pamiecTestu != nullptr; }
 static void testKoniec() { testPamiec -= pamiecTestu != nullptr; free(pamiecTestu); pamiecTestu = nullptr; }
-#define ZMYSLONY(ID, T) {ID, T, miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, testStart, testKoniec}
+#define ZMYSLONY(ID, T) {ID, T, miniPrzyciski, PRZYCISKOWY(U_PRZYCISKI), nullptr, U_PRZYCISKI.ileCichych, rysujCichy<U_PRZYCISKI>, godzina<U_PRZYCISKI>, &U_PRZYCISKI.glosnosc, testStart, testKoniec}
 static const Widok ZMYSLONE[] = {ZMYSLONY(200, "TEST 1"), ZMYSLONY(201, "TEST 2"), ZMYSLONY(202, "TEST 3"), ZMYSLONY(203, "TEST 4"), ZMYSLONY(204, "TEST bardzo długi tytuł"), ZMYSLONY(205, "TEST 6"), ZMYSLONY(206, "TEST 7")};
 int ileWidokow() { return ILE + testWidoki; }
 const Widok &widokNr(int i) { return i < ILE ? WIDOKI[i] : ZMYSLONE[i - ILE]; }

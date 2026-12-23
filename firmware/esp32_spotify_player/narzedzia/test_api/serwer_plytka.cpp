@@ -12,6 +12,8 @@ int main(int, char **v) {
   std::string l; while (std::getline(std::cin, l)) {
     std::istringstream s(l); std::string p; s >> p;
     if (p == "gra") { int x; s >> x; std::lock_guard<std::recursive_mutex> g(S.m); S.gra = x; } else if (p == "grant") { int x; s >> x; S.zlyGrant = x; } else if (p == "status") { int n, c; std::string r, f; s >> n >> c >> r >> f; S.awaria(Aw::STATUS, n, c, r == "-" ? "" : r, "", f); } else if (p == "ile") { std::string f; std::getline(s, f); std::cout << S.ile(f.size() > 1 ? f.substr(1) : "") << std::endl; continue; } else if (p == "maks") { std::cout << S.maksWMinucie(false) << std::endl; continue; }
+    else if (p == "glosnosc") { int g, x; std::string u; s >> g >> x >> u; std::lock_guard<std::recursive_mutex> l(S.m); S.glosnosc = g; S.moze = x; S.urz = u; }
+    else if (p == "jaka") { std::lock_guard<std::recursive_mutex> l(S.m); std::cout << S.glosnosc << std::endl; continue; }
     else if (p == "ostatni") { std::lock_guard<std::recursive_mutex> g(S.m); std::string c; for (auto &x : S.z) if (x.sciezka == "/api/token") c = x.cialo; std::cout << (c.find("nowy-token-od-strony") != std::string::npos) << std::endl; continue; }
     std::cout << "ok" << std::endl;
   }

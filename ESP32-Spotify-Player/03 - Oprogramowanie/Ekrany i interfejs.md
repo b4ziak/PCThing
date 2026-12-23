@@ -32,13 +32,23 @@ Ustalenia z sesji `/grill-me` z 22.12.2026. Ekran 480×320 poziomo, sterowanie d
 
 ### 2. Same przyciski
 - Tytuł i wykonawca małym tekstem, duże przyciski: prev, play/pauza, next, zapętlanie, polubienie.
-- Bez okładki, losowego odtwarzania i głośności. Tło prawie czarne.
+- Bez okładki i losowego odtwarzania. Tło prawie czarne. Głośność od 23.12 jest też na tym ekranie, między sercem a zapętlaniem.
 
 ### Wspólne dla ekranów 1 i 2
 - Pasek postępu na dole: czas, który minął, po lewej, długość utworu po prawej. Tylko pokazuje, nie przewija.
 - Cztery ikony na górze: albumy, urządzenia, jasność, menu ekranów. Wybrany ekran jest pamiętany.
 - Zapętlanie ma trzy stany: wyłączone (szare), album lub playlista (zielone z kropką), jeden utwór (zielone z „1”). Dotknięcie przełącza po kolei.
 - Podcast: tytuł, okładka i play/pauza. Przyciski, na które Spotify nie pozwala, są szare.
+
+### Głośność
+Zmienia głośność urządzenia, na którym gra muzyka (dodane 23.12).
+
+- Mały głośnik z procentem: na „Okładce” pod wykonawcą, na „Przyciskach” między sercem a zapętlaniem. Pod wykonawcą na „Przyciskach” pole dotyku zachodziłoby na „poprzedni”. Rysunek jest inny, gdy jest wyciszone, cicho (do 50%) i głośno.
+- Dotknięcie głośnika zamienia przyciski na suwak z „−” i „+” po 5%. Pasek można przeciągać albo dotknąć w wybranym miejscu.
+- Suwak znika 4 s po ostatnim dotyku albo po dotknięciu obok. To dotknięcie nic innego nie naciska.
+- Gdy urządzenie nie pozwala zmieniać głośności albo poziom jest nieznany, głośnik jest ciemnoszary, a dotknięcie pokazuje na dole powód.
+- W spokojnym widoku głośnik znika razem z przyciskami.
+- Podgląd: `firmware/esp32_spotify_player/podglad/glosnosc.png`.
 
 ### Menu „Wybierz ekran”
 - Otwiera je ikona z czterema kafelkami na górze ekranu odtwarzania (zmiana z 23.12; wcześniej ikona od razu przełączała widok).

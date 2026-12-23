@@ -22,7 +22,7 @@ static uint32_t dlugosc(int a, int n) { return (125 + (a * 37 + n * 53) % 150) *
 static int nrAlbumu(const char *id) { for (int i = 0; i < ILE; i++) if (!strcmp(A[i].id, id)) return i; return -1; }
 static void wypelnij(AlbumSummary &c, int i) { KOPIUJ(c.id, A[i].id); KOPIUJ(c.tytul, A[i].tytul); KOPIUJ(c.wykonawca, A[i].wykonawca); snprintf(c.okladka, sizeof c.okladka, "%d", i); KOPIUJ(c.okladkaMala, c.okladka); c.grany = 1797000000u - i * 5000; }
 
-FakeSpotify::FakeSpotify() { s.powtarzanie = Powtarzanie::WYLACZONE; ustaw(0, 0); s.gra = true; }
+FakeSpotify::FakeSpotify() { s.powtarzanie = Powtarzanie::WYLACZONE; ustaw(0, 0); s.gra = true; s.urzadzenie = 1; s.glosnosc = 45; s.wolnoGlosnosc = true; }
 
 void FakeSpotify::ustaw(int a, int n) {
   album = a; nr = n; s.jestUtwor = true; s.podcast = false;
@@ -68,9 +68,10 @@ void FakeSpotify::send(const SpotifyCommand &k) {
       ustaw(a, n); if (aktywne < 0) b = Blad::BRAK_URZADZENIA; else s.gra = true; break;
     }
     case CommandType::FETCH_ALBUM_TRACKS: listaAlbum = nrAlbumu(k.id); listaOd = teraz + 400; break;   // udaje czas sieci
+    case CommandType::SET_VOLUME: if (aktywne >= 0 && s.wolnoGlosnosc) { s.glosnosc = ostatniaGlosnosc = k.wartosc; ileGlosnosci++; } break;
     case CommandType::FETCH_RECENT: break;
     case CommandType::FETCH_DEVICES: urzadzeniaOd = teraz + 400; break;
-    case CommandType::TRANSFER_DEVICE: for (int i = 0; i < 3; i++) if (!strcmp(U[i].id, k.id)) aktywne = i; if (b == Blad::BRAK_URZADZENIA) b = Blad::BRAK; break;
+    case CommandType::TRANSFER_DEVICE: for (int i = 0; i < 3; i++) if (!strcmp(U[i].id, k.id)) { aktywne = i; static const int8_t G[3] = {45, 70, 30}; s.urzadzenie = i + 1; s.glosnosc = G[i]; s.wolnoGlosnosc = i != 1; } if (b == Blad::BRAK_URZADZENIA) b = Blad::BRAK; break;
     case CommandType::RETRY: ponowOd = teraz ? teraz : 1; break;
   }
 }

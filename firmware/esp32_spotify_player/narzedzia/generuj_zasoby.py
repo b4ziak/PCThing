@@ -65,6 +65,12 @@ I["ZASILANIE"] = R(m).linia(*luk(12, 13, 8.5, -55, 235)).linia((12, 2.5), (12, 1
 I["KOMPUTER"] = R(m).ramka(3, 4, 21, 16).linia((8, 20), (16, 20)).gotowe()
 I["TELEFON"] = R(m).ramka(6.5, 2, 17.5, 22).linia((11, 18.7), (13, 18.7), g=1.6).gotowe()
 I["GLOSNIK"] = R(m).ramka(5.5, 2, 18.5, 22).okrag(12, 14.5, 3.6).kolo(12, 6.8, 1.6).gotowe()
+for i in range(3):                          # wyciszone, cicho, glosno
+    gl = R(m).wiel((2.5, 9), (6, 9), (11.5, 4.5), (11.5, 19.5), (6, 15), (2.5, 15)).linia((2.5, 9), (6, 9), (11.5, 4.5), (11.5, 19.5), (6, 15), (2.5, 15), (2.5, 9), g=1.4)
+    if not i: gl.linia((15.5, 9), (21.5, 15)).linia((21.5, 9), (15.5, 15))
+    else: gl.linia(*luk(11, 12, 5, -42, 42), g=1.9)
+    if i == 2: gl.linia(*luk(11, 12, 9.4, -46, 46), g=1.9)
+    I[f"GLOS_{i}"] = gl.gotowe()
 I["WIFI"] = R(56).linia(*luk(12, 19, 14, 225, 315)).linia(*luk(12, 19, 9.3, 225, 315)).linia(*luk(12, 19, 4.7, 225, 315)).kolo(12, 19, 1.6).gotowe()
 I["UWAGA"] = R(56).okrag(12, 12, 10, 1.8).linia((12, 6.8), (12, 13), g=2.2).kolo(12, 16.8, 1.4).gotowe()
 

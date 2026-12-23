@@ -5,6 +5,7 @@
 #include "FakeSpotify.h"
 #include "Platforma.h"
 #include "Rysowanie.h"
+#include "SuwakGlosnosci.h"
 #include "WidokiOdtwarzania.h"
 
 enum class Ekran : uint8_t { START, ODTWARZANIE, ALBUMY, UTWORY, URZADZENIA, JASNOSC, ZEGAR, BLAD, WIFI, TEST, LOGOWANIE, WIDOKI, USTAWIENIA };
@@ -24,6 +25,8 @@ public:
   int idWidoku() const { return wid->id; }
   bool bezPrzyciskow() const { return cichy || schowane; }
   int cichyUklad() const { return cichy ? uklad : -1; }        // -1: zwykly widok
+  Glosnosc &glosnosc() { return glos; }                         // dla enkodera: glosnosc().zmien(kroki)
+  bool suwakGlosnosci() const { return suwak; }
   int ileAlbumow() const { return nAlb; }
   const AlbumSummary &album(int i) const { return alb[i]; }
 #if TRYB_TESTOWY
@@ -45,7 +48,7 @@ private:
   void guzik(Plotno &p, Obszar o, const char *t, bool glowny);
   void dotkniecie(int x, int y);
   void dotOdtwarzanie(int x, int y);
-  void suwak(int x);
+  void suwakJasnosci(int x);
   int stronMenu() const; Obszar poleWidoku(int i) const; void wybierzWidok(const Widok &w); void sprawdzMenu();
   int stronUstawien() const; Obszar poleUstawienia(int i) const; void rysUstawienia(Plotno &p);
   void strzalki(Plotno &p, bool gora, bool dol, int od, int kon, int n);
@@ -67,5 +70,5 @@ private:
   AlbumSummary alb[ILE_ALBUMOW]; int nAlb = 0;
   AlbumSummary wybrany{}; int strona = 0;
   Blad blad = Blad::BRAK; bool bladTest = false;      // bladTest: udawany, z napisem TEST
-  Obszar guziki[2]{}; 
+  Obszar guziki[2]{}; SuwakGlosnosci sg{*this};
 };

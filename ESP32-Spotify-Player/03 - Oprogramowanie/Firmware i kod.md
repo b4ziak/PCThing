@@ -43,6 +43,8 @@ firmware/esp32_spotify_player/
 ├── EkranZegara.h / .cpp        ← zegar z przyciemnionym krajobrazem (ScenaZegara.h)
 ├── Platforma.h                 ← to, czego ekrany potrzebują od płytki; pozwala testować je na komputerze (narzedzia/podglad)
 ├── WidokiOdtwarzania.h / .cpp  ← ekrany odtwarzania do wyboru w menu, tabela `WIDOKI`
+├── Glosnosc.h / .cpp           ← wspólne zmienianie głośności dla suwaka i enkodera: poziom, kroki, kiedy wysłać
+├── SuwakGlosnosci.h / .cpp     ← ikona głośnika i suwak na ekranie odtwarzania
 ├── LogZasobow.h                ← raz na minutę linia ZASOBY: rdzenie, pamięć, stosy, sygnał, zapytania
 ├── TabelaUstawien.h / .cpp     ← wiersze ekranu „Ustawienia”, używane też przy zapisie
 ├── DisplayManager.h / .cpp     ← wszystkie ekrany i przejścia między nimi, inteligentne Previous (Core 1)
@@ -73,7 +75,7 @@ enum class CommandType : uint8_t {
     TRANSFER_DEVICE,      // payload: deviceId
     FETCH_RECENT,
     RETRY,                // „Spróbuj ponownie” na ekranie błędu
-    SET_VOLUME            // Etap 4 (v2)
+    SET_VOLUME            // payload: 0–100, wartość pośrednia albo końcowa
 };
 ```
 
@@ -91,9 +93,19 @@ enum class CommandType : uint8_t {
 | `401` | jedno odświeżenie dostępu i jedno ponowienie |
 | `invalid_grant` | ekran logowania i żadnych zapytań do czasu nowego tokena |
 | `404` brak urządzenia | wybór urządzenia, potem od razu rusza to, co było wybrane |
+| Głośność | w trakcie zmieniania najwyżej co 700 ms, wartość końcowa 300 ms po ostatnim ruchu; osobne zasady niżej |
 | Ostatnie albumy | tylko po otwarciu ekranu, najwyżej raz na minutę |
 
 „Następny” i „poprzedni” nigdy nie są ponawiane, żeby nie przeskoczyć dwóch utworów.
+
+### Głośność
+
+`Glosnosc` dostaje kroki (`zmien`) albo gotowy poziom (`ustaw`) i nie wie, czy to palec, czy enkoder. Wysyła `SpotifyWorker`, zawsze po innych poleceniach i po odpytywaniu:
+
+- Wartości pośrednie idą tylko poniżej 18 zapytań w ostatniej minucie. Końcowe do 22 bez ograniczeń, a do 26 na zmianę z odpytywaniem. Reszta limitu zostaje dla dotyku.
+- Przez 3 s po zmianie odczytany poziom jest pomijany, żeby suwak nie skakał z powrotem. Inne urządzenie liczy się od razu, a stara zmiana wtedy przepada.
+- `403` przywraca prawdziwy poziom i blokuje głośność tego urządzenia na minutę. `404` tylko wyszarza głośnik. Po `429` obowiązuje zwykła cisza.
+- Po trzech nieudanych próbach albo po minucie czekania zmiana przepada i wraca prawdziwy poziom.
 
 ### Jak dodać ekran odtwarzania
 
@@ -106,11 +118,12 @@ Cały ekran to jeden wpis w tabeli `WIDOKI` na końcu `WidokiOdtwarzania.cpp`. M
 |---|---|
 | `tytul` | krótki tytuł do menu, do ok. 10 znaków |
 | `miniatura` | mały rysunek 99 × 66 px do menu |
-| `rysuj` | cały ekran razem z tłem; górne ikony i godzinę dorysowuje program. Gdy `k.schowane`, pominąć przyciski, a resztę zostawić na miejscu |
+| `rysuj` | cały ekran razem z tłem; górne ikony i godzinę dorysowuje program. Gdy `k.schowane` albo `k.suwak`, pominąć przyciski, a resztę zostawić na miejscu |
 | `odswiez` | wywoływane bez przerwy; ma przerysować tylko to, co się zmieniło, przez `k.maluj()` |
 | `dotyk` | dotknięcia poza górnymi ikonami |
 | `okladka` | gdzie stoi okładka 200 × 200, albo `nullptr` |
 | `ileCichych`, `rysujCichy`, `godzinaCicha` | układy spokojnego widoku; każdy element w każdym układzie gdzie indziej |
+| `glosnosc` | gdzie stoi ikona głośnika i które miejsce zasłania suwak, albo `nullptr` |
 | `start`, `koniec` | branie i oddawanie pamięci, tylko gdy ekran jej potrzebuje; inaczej `nullptr` |
 
 3. Jeśli ekran ma tylko inny układ pięciu przycisków, wystarczy nowa stała `Uklad` i gotowe funkcje, tak jak robi to „Przyciski”.
@@ -171,7 +184,7 @@ Działa tylko, gdy ekran pokazuje kod, najwyżej 10 minut. Zapis wymaga tego kod
 | `narzedzia/buduj.sh wgraj test` | zmyślone dane, bez połączeń |
 | `narzedzia/buduj.sh wgraj serwer` | płytka rozmawia z udawanym serwerem na komputerze |
 | `narzedzia/buduj.sh wgraj proba` | prawdziwe Spotify, tylko odczyt: polecenia zmieniające cokolwiek na koncie są zablokowane |
-| `narzedzia/test_api/test_api.sh <katalog>` | test zapytań na komputerze (88 sprawdzeń) |
+| `narzedzia/test_api/test_api.sh <katalog>` | test zapytań na komputerze (125 sprawdzeń) |
 | `narzedzia/podglad/pogoda.sh <katalog>` | obrazy efektów pogody i kontrola, czy animacja nie zostawia śladów |
 
 ---
@@ -218,4 +231,4 @@ Pierwotna kolejność z [[Plan działania]]. W praktyce punkt 3 powstał jako pi
 1. `StorageManager` + `AuthManager` + `WebSetupServer` *(Etap 2)*
 2. `SpotifyClient` + `SpotifyWorker` *(Etap 3 — część sieciowa, testowana najpierw przez Serial Monitor!)*
 3. `DisplayManager` + `InputManager` *(Etap 3 — ekran i sterowanie)*
-4. Okładki JPEG 300×300 zmniejszane do ok. 200×200 *(Etap 3)*; głośność i rozszerzony panel WWW *(Etap 4)*
+4. Okładki JPEG 300×300 zmniejszane do ok. 200×200 *(Etap 3)*; głośność *(zrobiona 23.12)* i rozszerzony panel WWW *(Etap 4)*
