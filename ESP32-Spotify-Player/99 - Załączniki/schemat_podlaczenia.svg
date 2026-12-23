@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 1150" width="1340" height="1150" font-family="Segoe UI, Arial, sans-serif">
-<title>Podłączenie ekranu TFT do ESP32</title>
-<rect width="1340" height="1150" fill="#f4f6f9"/>
-<text x="40" y="46" font-size="28" fill="#1c2330" text-anchor="start" font-weight="700">Podłączenie ekranu TFT do ESP32</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1790 1150" width="1790" height="1150" font-family="Segoe UI, Arial, sans-serif">
+<title>Podłączenie ekranu TFT i enkodera do ESP32</title>
+<rect width="1790" height="1150" fill="#f4f6f9"/>
+<text x="40" y="46" font-size="28" fill="#1c2330" text-anchor="start" font-weight="700">Podłączenie ekranu TFT i enkodera do ESP32</text>
 <g fill="none" stroke-linejoin="round" stroke-linecap="butt">
 <path d="M330 174 H440 V84 H1290 V150 H1190" stroke="#f4f6f9" stroke-width="12"/>
 <path d="M330 174 H440 V84 H1290 V150 H1190" stroke="#15181e" stroke-width="5"/>
@@ -32,6 +32,16 @@
 <path d="M330 222 H838 V870 H930" stroke="#f4f6f9" stroke-width="12"/>
 <path d="M330 222 H838 V870 H930" stroke="#4a5262" stroke-width="7"/>
 <path d="M330 222 H838 V870 H930" stroke="#ffffff" stroke-width="4"/>
+<path d="M930 630 H806 V60 H1756 V630 H1610" stroke="#f4f6f9" stroke-width="12"/>
+<path d="M930 630 H806 V60 H1756 V630 H1610" stroke="#22306e" stroke-width="5"/>
+<path d="M1190 350 H1345 V570 H1450" stroke="#f4f6f9" stroke-width="12"/>
+<path d="M1190 350 H1345 V570 H1450" stroke="#22306e" stroke-width="5"/>
+<path d="M1190 470 H1300 V300 H1728 V530 H1610" stroke="#f4f6f9" stroke-width="12"/>
+<path d="M1190 470 H1300 V300 H1728 V530 H1610" stroke="#7cc61a" stroke-width="5"/>
+<path d="M1190 590 H1318 V510 H1450" stroke="#f4f6f9" stroke-width="12"/>
+<path d="M1190 590 H1318 V510 H1450" stroke="#ff6a00" stroke-width="5"/>
+<path d="M1190 630 H1450" stroke="#f4f6f9" stroke-width="12"/>
+<path d="M1190 630 H1450" stroke="#00a3a3" stroke-width="5"/>
 </g>
 <rect x="624" y="535" width="100" height="30" rx="6" fill="#ffffff" stroke="#4a5262" stroke-width="2"/>
 <circle cx="640" cy="550" r="5" fill="#1c2330"/>
@@ -142,8 +152,10 @@
 <circle cx="1190" cy="310" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
 <text x="948" y="356" font-size="17" fill="#98a2b3" text-anchor="start" font-weight="400">0</text>
 <circle cx="930" cy="350" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
-<text x="1172" y="356" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">GND</text>
-<circle cx="1190" cy="350" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
+<text x="1172" y="356" font-size="17" fill="#ffffff" text-anchor="end" font-weight="700">GND</text>
+<circle cx="1190" cy="350" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1206" y="338" width="70" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1241" y="355" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">środek</text>
 <text x="948" y="396" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">4</text>
 <circle cx="930" cy="390" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
 <rect x="868" y="378" width="50" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
@@ -156,8 +168,10 @@
 <circle cx="1190" cy="430" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
 <text x="948" y="476" font-size="17" fill="#98a2b3" text-anchor="start" font-weight="400">17</text>
 <circle cx="930" cy="470" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
-<text x="1172" y="476" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">27</text>
-<circle cx="1190" cy="470" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
+<text x="1172" y="476" font-size="17" fill="#ffffff" text-anchor="end" font-weight="700">27</text>
+<circle cx="1190" cy="470" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1206" y="458" width="70" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1241" y="475" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">przycisk</text>
 <text x="948" y="516" font-size="17" fill="#98a2b3" text-anchor="start" font-weight="400">5</text>
 <circle cx="930" cy="510" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
 <text x="1172" y="516" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">26</text>
@@ -172,12 +186,18 @@
 <circle cx="930" cy="590" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
 <rect x="868" y="578" width="50" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
 <text x="893" y="595" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">TDO</text>
-<text x="1172" y="596" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">33</text>
-<circle cx="1190" cy="590" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
-<text x="948" y="636" font-size="17" fill="#98a2b3" text-anchor="start" font-weight="400">GND</text>
-<circle cx="930" cy="630" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
-<text x="1172" y="636" font-size="17" fill="#98a2b3" text-anchor="end" font-weight="400">32</text>
-<circle cx="1190" cy="630" r="7" fill="#6b7484" stroke="#1c2330" stroke-width="1.5"/>
+<text x="1172" y="596" font-size="17" fill="#ffffff" text-anchor="end" font-weight="700">33</text>
+<circle cx="1190" cy="590" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1206" y="578" width="70" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1241" y="595" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">B</text>
+<text x="948" y="636" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">GND</text>
+<circle cx="930" cy="630" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="848" y="618" width="70" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="883" y="635" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">przycisk</text>
+<text x="1172" y="636" font-size="17" fill="#ffffff" text-anchor="end" font-weight="700">32</text>
+<circle cx="1190" cy="630" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1206" y="618" width="70" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1241" y="635" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">A</text>
 <text x="948" y="676" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">21</text>
 <circle cx="930" cy="670" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
 <rect x="868" y="658" width="50" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
@@ -224,4 +244,36 @@
 <text x="660" y="1019" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">2. D/C idzie do pinu 2 po lewej stronie, nie do D2 po prawej.</text>
 <text x="660" y="1048" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">3. Podłączaj przy odłączonym USB. Kieruj się napisami przy pinach.</text>
 <text x="40" y="1123" font-size="15" fill="#1c2330" text-anchor="start" font-weight="700">Obraz i dotyk: żółty i zielony wymień na żeńsko-męskie, bo do płytki stykowej wchodzi tylko szpilka.</text>
+<text x="1530" y="385" font-size="20" fill="#1c2330" text-anchor="middle" font-weight="700">Enkoder EC11</text>
+<rect x="1500" y="424" width="60" height="24" rx="4" fill="#b9c0cb" stroke="#4a5262"/>
+<rect x="1500" y="692" width="60" height="24" rx="4" fill="#b9c0cb" stroke="#4a5262"/>
+<text x="1530" y="412" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="400">blaszka: tylko mocowanie</text>
+<text x="1530" y="736" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="400">blaszka: tylko mocowanie</text>
+<rect x="1450" y="440" width="160" height="260" rx="12" fill="#20262f"/>
+<circle cx="1530" cy="570" r="34" fill="#b9c0cb" stroke="#4a5262" stroke-width="2"/>
+<circle cx="1530" cy="570" r="22" fill="#dfe3ea" stroke="#4a5262"/>
+<text x="1468" y="516" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">B</text>
+<circle cx="1450" cy="510" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1366" y="498" width="68" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1400" y="515" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ 33</text>
+<text x="1468" y="576" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">C</text>
+<circle cx="1450" cy="570" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1366" y="558" width="68" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1400" y="575" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ GND</text>
+<text x="1468" y="636" font-size="17" fill="#ffffff" text-anchor="start" font-weight="700">A</text>
+<circle cx="1450" cy="630" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1366" y="618" width="68" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1400" y="635" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ 32</text>
+<circle cx="1610" cy="530" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1626" y="518" width="68" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1660" y="535" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ 27</text>
+<circle cx="1610" cy="630" r="7" fill="#f2c94c" stroke="#1c2330" stroke-width="1.5"/>
+<rect x="1626" y="618" width="68" height="24" rx="6" fill="#ffffff" stroke="#4a5262"/>
+<text x="1660" y="635" font-size="14" fill="#1c2330" text-anchor="middle" font-weight="700">→ GND</text>
+<text x="1594" y="482" font-size="14" fill="#d5dae3" text-anchor="end" font-weight="400">przycisk</text>
+<text x="1466" y="482" font-size="14" fill="#d5dae3" text-anchor="start" font-weight="400">obrót</text>
+<rect x="1330" y="962" width="420" height="106" rx="10" fill="#fff3d6" stroke="#c98a00"/>
+<text x="1350" y="990" font-size="15" fill="#1c2330" text-anchor="start" font-weight="700">Enkoder: bez 3V3 i bez 5V, bez rezystorów.</text>
+<text x="1350" y="1019" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">Strona z 3 pinami: obrót. Strona z 2 pinami: przycisk.</text>
+<text x="1350" y="1048" font-size="15" fill="#1c2330" text-anchor="start" font-weight="400">Kolory przewodów enkodera są dowolne.</text>
 </svg>

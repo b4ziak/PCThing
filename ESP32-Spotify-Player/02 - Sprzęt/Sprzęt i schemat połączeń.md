@@ -87,6 +87,7 @@ Powrót do: [[00 - Index]] | [[Plan działania]] | [[Decyzje i architektura]]
 | strona z 2 pinami, drugi (przycisk) | GND | lewa, 13., albo ten sam rząd GND na płytce stykowej |
 | dwie szerokie metalowe blaszki po bokach | nic | tylko mocowanie |
 
+- Rysunek: [[schemat_podlaczenia.png]].
 - Nie podłączać `3V3` ani `5V`. Podciąganie jest w ESP32, więc rezystory nie są potrzebne.
 - Zamiana A z B tylko odwraca kierunek. Poprawia to „Ustawienia” → „Kierunek gałki”.
 - Dwa piny przycisku można zamienić miejscami.

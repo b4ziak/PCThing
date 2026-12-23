@@ -19,7 +19,7 @@ Powrót do: [[Sprzęt i schemat połączeń]] | [[00 - Index]]
 > [!info] Źródło
 > Przeniesione z projektu `esp32-tft-screen` (działająca wersja ekran + ESP32, 22.12.2026). Kod testowy leży w `firmware/tft-screen-testy/`.
 
-Opis elementów: [[Ekran TFT 3.5 ILI9488]], [[Płytka ESP32 DevKit 38-pin]].
+Schemat pokazuje też enkoder EC11 (gałkę). Opis elementów: [[Ekran TFT 3.5 ILI9488]], [[Płytka ESP32 DevKit 38-pin]].
 
 **Przed podłączaniem odłącz USB.** Położenie pinów: widok z góry, USB skierowane do góry, licząc od USB.
 
@@ -67,9 +67,21 @@ Każda grupa to trzy przewody wpięte w jeden rząd:
 
 Do płytki stykowej wchodzi tylko szpilka, dlatego żółty (SCK) i zielony (SDI) trzeba tu wymienić na przewody żeńsko-męskie.
 
+## Enkoder EC11
+
+| Enkoder | ESP32 | Położenie od USB |
+|---|---|---|
+| strona z 3 pinami, skrajny (A) | 32 | prawa, 13. |
+| strona z 3 pinami, środkowy (C) | GND | prawa, 6. |
+| strona z 3 pinami, drugi skrajny (B) | 33 | prawa, 12. |
+| strona z 2 pinami, jeden (przycisk) | 27 | prawa, 9. |
+| strona z 2 pinami, drugi (przycisk) | GND | lewa, 13. |
+
+Bez `3V3` i `5V`. Kolory przewodów na schemacie są umowne. Uwagi: [[Sprzęt i schemat połączeń#Gałka EC11 (głośność i pauza)]].
+
 ## Nie podłączać
 
-SDO i PEN na ekranie.
+SDO i PEN na ekranie. Dwie metalowe blaszki enkodera służą tylko do mocowania.
 
 ## Uwagi krytyczne
 
