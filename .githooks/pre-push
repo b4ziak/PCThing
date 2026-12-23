@@ -1,0 +1,13 @@
+#!/bin/sh
+# Przed wyslaniem sprawdza kazdy nowy commit: pliki, tresc i adres e-mail autora.
+zle=0; S="$(git rev-parse --show-toplevel)/.githooks/sprawdz.sh"
+while read -r _ lokalny _ zdalny; do
+  case $lokalny in *[!0]*) ;; *) continue;; esac          # usuwanie galezi
+  lista=$(git rev-list "$lokalny" --not --remotes="$1") || exit 1
+  for c in $lista; do
+    sh "$S" "$c" </dev/null || { echo "   w commicie $c" >&2; zle=1; }
+    git show -s --format='%ae%n%ce' "$c" | grep -qv '@users\.noreply\.github\.com$' && { echo "STOP: commit $c ma prywatny adres e-mail" >&2; zle=1; }
+  done
+done
+[ $zle = 0 ] || echo "Nic nie zostalo wyslane." >&2
+exit $zle

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Zatrzymuje commit z prywatnymi danymi.
+exec sh "$(git rev-parse --show-toplevel)/.githooks/sprawdz.sh" --cached

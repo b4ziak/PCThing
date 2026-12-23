@@ -1,0 +1,32 @@
+# PRYWATNE: zostaje na dysku, nigdy nie trafia do repozytorium
+Prywatne.h
+*refresh_token*
+*access_token*
+token*.json
+token*.txt
+.env
+.env.*
+*.pem
+*.key
+secrets.*
+# zdjecia moga miec w metadanych miejsce wykonania
+**/Zdjęcia sprzętu/
+
+# logi z plytki i pliki kompilacji
+*.log
+build/
+*.bin
+*.elf
+*.map
+__pycache__/
+*.pyc
+
+# ustawienia programow na tym komputerze
+.obsidian/
+.trash/
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
