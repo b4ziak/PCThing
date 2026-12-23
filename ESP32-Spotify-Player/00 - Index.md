@@ -54,6 +54,7 @@ Kod trzymamy poza vaultem, w `D:\Projects\Arduino\Spotify-player\firmware\` (pro
   - [[Architektura ESP32 pod Spotify API]] — FreeRTOS (2 rdzenie), TLS Keep-Alive, polling, NVS i koncepcja przycisków
 - [[Ekrany i interfejs]] — potwierdzony wygląd i zachowanie wszystkich ekranów ✅
 - [[Firmware i kod]] — struktura kodu, moduły, obsługa wyświetlacza, przycisków/enkodera, Wi-Fi
+  - [[Zużycie zasobów ESP32]] — zmierzone: pamięć, procesor, stosy, sieć, piny
 
 ### Debugowanie
 - [[Problemy i rozwiązania]] — napotkane błędy, przyczyny i sposoby naprawy

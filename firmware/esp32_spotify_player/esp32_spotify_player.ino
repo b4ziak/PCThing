@@ -6,6 +6,7 @@
 #include "FakeSpotify.h"
 #include "InputManager.h"
 #include "Lcd.h"
+#include "LogZasobow.h"
 #include "SiecSpotify.h"
 #include "SpotifyWorker.h"
 #include "StorageManager.h"
@@ -50,7 +51,7 @@ private:
 #if TEST_PROBA
 static uint32_t ileKl = 0, sumaKl = 0, najKl = 0;      // czas klatek zegara
 #endif
-static TaskHandle_t zadanie = nullptr;
+static TaskHandle_t zadanie = nullptr; static LogZasobow zasoby;
 static Plytka plytka;
 static DisplayManager ekrany(lcd, muzyka, plytka);
 static InputManager wejscie(lcd, pamiec);
@@ -90,10 +91,14 @@ void loop() {
 #endif
   }
   siec.tick(); wejscie.tick(t, ekrany);
+  uint32_t u0 = micros(); ekrany.tick(t); u0 = micros() - u0; zasoby.klatka(u0);
 #if TEST_PROBA
-  uint32_t u0 = micros(); ekrany.tick(t); u0 = micros() - u0; if (u0 > 500) { ileKl++; sumaKl += u0; if (u0 > najKl) najKl = u0; }
+  if (u0 > 500) { ileKl++; sumaKl += u0; if (u0 > najKl) najKl = u0; }
+#endif
+#if ZRODLO_TESTOWE
+  zasoby.tick(t, 0, (int)ekrany.aktualny(), ekrany.zgaszony(), zadanie);
 #else
-  ekrany.tick(t);
+  zasoby.tick(t, muzyka.naMinute(), (int)ekrany.aktualny(), ekrany.zgaszony(), zadanie);
 #endif
 #if TRYB_TESTOWY
   testTick(t);

@@ -43,6 +43,7 @@ firmware/esp32_spotify_player/
 ├── EkranZegara.h / .cpp        ← zegar z przyciemnionym krajobrazem (ScenaZegara.h)
 ├── Platforma.h                 ← to, czego ekrany potrzebują od płytki; pozwala testować je na komputerze (narzedzia/podglad)
 ├── WidokiOdtwarzania.h / .cpp  ← ekrany odtwarzania do wyboru w menu, tabela `WIDOKI`
+├── LogZasobow.h                ← raz na minutę linia ZASOBY: rdzenie, pamięć, stosy, sygnał, zapytania
 ├── TabelaUstawien.h / .cpp     ← wiersze ekranu „Ustawienia”, używane też przy zapisie
 ├── DisplayManager.h / .cpp     ← wszystkie ekrany i przejścia między nimi, inteligentne Previous (Core 1)
 └── InputManager.h / .cpp       ← filtrowanie dotyku i kalibracja; w v2: łatwe dopięcie fizycznych przycisków i enkodera EC11 na tych samych `SpotifyCommand`
@@ -151,6 +152,7 @@ Działa tylko, gdy ekran pokazuje kod, najwyżej 10 minut. Zapis wymaga tego kod
 > [!warning] `ESP.getFreeHeap()` zawyża
 > Liczy też ok. 41 KB IRAM, w którym nie da się trzymać zwykłych danych. Prawdziwy zapas pokazuje `heap_caps_get_free_size(MALLOC_CAP_8BIT)`.
 
+- Co minutę port szeregowy dostaje linię `ZASOBY` bez danych konta i sieci. Komplet pomiarów: [[Zużycie zasobów ESP32]].
 - Bez połączenia wolne jest ok. 88 KB, szyfrowane połączenie zajmuje ok. 48 KB. Pomiar na prawdziwym Spotify:
 
 | Sytuacja | Wolne | Największy blok |

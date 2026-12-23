@@ -66,7 +66,7 @@ Piny odłożone na przyciski i enkoder (13, 14, 25, 26, 27, 32, 33) zostają wol
 
 ### Porównanie
 
-Pamięć i nakład pracy to **szacunki**, nie pomiary. Dziś w najcięższym teście z udawanym serwerem zostaje najmniej **21,9 KB** wolnej pamięci.
+Pamięć i nakład pracy to **szacunki**, nie pomiary. Dziś w najcięższym teście z udawanym serwerem zostaje najmniej **21,9 KB** wolnej pamięci. Na prawdziwym koncie bywało mniej, 13,7–16,2 KB ([[Zużycie zasobów ESP32]]), więc mikrofon tym bardziej wymaga najpierw odzyskania pamięci.
 
 | | Animacja | Mikrofon | Program na komputerze |
 |---|---|---|---|

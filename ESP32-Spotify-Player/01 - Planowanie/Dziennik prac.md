@@ -64,4 +64,5 @@ Powrót do: [[00 - Index]]
 - Do [[Przyszłe pomysły]] dopisano ekrany z korektorem, enkoder głośności i ekran z tekstem piosenki. Nic z tego nie jest zrobione.
 - Dodano ekran „Ustawienia” (mała zębatka w menu ekranów) z dwoma przełącznikami: wygaszacz i przesuwanie elementów. Oba są domyślnie włączone i zapamiętywane ([[Ekrany i interfejs#Ustawienia]]). Testy: 164 z 164 na komputerze, w tym wszystkie cztery połączenia przełączników na pauzie i bez utworu.
 - Test ustawień na płytce: 73 z 76. Raz ktoś w trakcie dotknął ekranu, a dwa sprawdzenia zawiodły, bo stuknięcie testu trafiło w spokojny widok, gdzie tylko budzi. Po poprawce testu powtórka tej części: 23 z 23. Najmniej wolnej pamięci w pełnym teście: 21,9 KB, jak wcześniej.
+- Program co minutę wypisuje zużycie płytki, a zwykła wersja pracowała 35 minut z odtwarzaniem i zegarem: 0 restartów, 0 błędów. Wszystkie liczby: [[Zużycie zasobów ESP32]]. Zgaszonego ekranu w tej wersji nie zmierzono.
 - Wygląd efektów sprawdzono tylko na podglądach z komputera; na ekranie trzeba je jeszcze obejrzeć.
