@@ -106,7 +106,7 @@ Cały ekran to jeden wpis w tabeli `WIDOKI` na końcu `WidokiOdtwarzania.cpp`. M
 |---|---|
 | `tytul` | krótki tytuł do menu, do ok. 10 znaków |
 | `miniatura` | mały rysunek 99 × 66 px do menu |
-| `rysuj` | cały ekran razem z tłem; górne ikony i godzinę dorysowuje program |
+| `rysuj` | cały ekran razem z tłem; górne ikony i godzinę dorysowuje program. Gdy `k.schowane`, pominąć przyciski, a resztę zostawić na miejscu |
 | `odswiez` | wywoływane bez przerwy; ma przerysować tylko to, co się zmieniło, przez `k.maluj()` |
 | `dotyk` | dotknięcia poza górnymi ikonami |
 | `okladka` | gdzie stoi okładka 200 × 200, albo `nullptr` |
